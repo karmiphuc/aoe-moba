@@ -54067,10 +54067,10 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
  
 (() => {
   const { DT, W, H, clamp, turn, Nav, Sight, SIGHT } = FR;
-  const F = FR.F = { STUN: 1, ROOT: 2, SILENCE: 4, DISARM: 8, INVULN: 16, UNTARGET: 32, STEALTH: 64, FEAR: 128, TAUNT: 256, STEADY: 1024, REVEAL: 2048, FORCED: 4096 };
+  const F = FR.F = { STUN: 1, ROOT: 2, SILENCE: 4, DISARM: 8, INVULN: 16, UNTARGET: 32, STEALTH: 64, FEAR: 128, TAUNT: 256, STEADY: 1024, REVEAL: 2048, FORCED: 4096, SHAKEN: 8192 };
   const MODES = new Set(["smart", "near", "weak", "hero"]), CHASE = 4.5;
   const STOP = F.STUN | F.FORCED, G = 4, GW = Math.ceil(W / G), GH = Math.ceil(H / G);
-  const FLAGS = { stun: F.STUN, root: F.ROOT, silence: F.SILENCE, disarm: F.DISARM, invuln: F.INVULN, untarget: F.UNTARGET, stealth: F.STEALTH, fear: F.FEAR, taunt: F.TAUNT, steady: F.STEADY, reveal: F.REVEAL };
+  const FLAGS = { stun: F.STUN, root: F.ROOT, silence: F.SILENCE, disarm: F.DISARM, invuln: F.INVULN, untarget: F.UNTARGET, stealth: F.STEALTH, fear: F.FEAR, taunt: F.TAUNT, steady: F.STEADY, reveal: F.REVEAL, shaken: F.SHAKEN };
   const ZERO = { hp: 1, stam: 0, hpr: 0, stamr: 0, dmg: 0, craft: 0, armour: 0, ward: 0, aspd: 0, atk: 1.2, range: 1, speed: 2, crit: 0, critd: 75, steal: 0, vamp: 0, cdr: 0, pen: 0, wpen: 0, penp: 0, wpenp: 0, tenacity: 0, sight: 7, speedp: 0, dmgp: 0, craftp: 0, hpp: 0, outp: 0, inp: 0, healp: 0, thorns: 0, siegep: 0, cleave: 0 };
   FR.STATS = Object.keys(ZERO);
 
@@ -54106,7 +54106,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
     }
     addHero(id, team, slot) {
       const def = FR.heroes[id]; if (!def) throw new Error("no hero " + id); const at = this.spawnAt(team, slot % 5), h = new Unit(this.ids++, "hero", id, def.look.realm, team, at.x, at.z);
-      Object.assign(h, { def, slot, lvl: 1, xp: 0, gold: 600, earned: 0, points: 1, items: [null, null, null, null, null, null], talents: [], kills: 0, deaths: 0, assists: 0, streak: 0, back: 0, dealt: 0, healed: 0, taken: 0, razed: 0, lasthits: 0, dodgeReady: 0, rallyReady: 0, recallAt: 0, bandageReady: 0, stepReady: 0, auto: true, mode: "smart", held: null, closing: false, struckAt: -9, skip: 0, skipTill: 0, horse: FR.HORSE.has(def.look.kind), hurtBy: new Map(), aidBy: new Map(), r: def.r || 0.38, mass: 5, scale: def.look.scale || 1.22, bounty: 0, moveAs: null, autoAt: 0 });
+      Object.assign(h, { def, slot, lvl: 1, xp: 0, gold: 600, earned: 0, points: 1, items: [null, null, null, null, null, null], finds: [null, null], talents: [], kills: 0, deaths: 0, assists: 0, streak: 0, back: 0, dealt: 0, healed: 0, taken: 0, razed: 0, lasthits: 0, dodgeReady: 0, rallyReady: 0, recallAt: 0, bandageReady: 0, stepReady: 0, auto: true, mode: "smart", held: null, closing: false, struckAt: -9, skip: 0, skipTill: 0, horse: FR.HORSE.has(def.look.kind), hurtBy: new Map(), aidBy: new Map(), r: def.r || 0.38, mass: 5, scale: def.look.scale || 1.22, bounty: 0, moveAs: null, autoAt: 0 });
       h.abil = def.abilities.map((d) => ({ def: d, lvl: 0, ready: 0, data: {}, on: false, charges: d.charges ? 0 : undefined, chargeAt: 0 })), h.dirty = true, this.tune(h), h.hp = h.S.hp, h.stam = h.S.stam; this.heroes.push(h); return this.add(h);
     }
     spawnAt(team, i) { const w = this.land.court[team]; return { x: w.x + (team ? -1 : 1) * 1.5, z: w.z + (i - 2) * 1.6 }; }
@@ -54133,6 +54133,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
         const add = (m) => { if (m) for (const k in m) S[k] = (S[k] || 0) + m[k]; };
         u.hooks = []; const uniq = new Set();
         for (const it of u.items) if (it) { add(it.def.mods); if (it.def.hooks && !uniq.has(it.def.unique || it.def.id)) uniq.add(it.def.unique || it.def.id), u.hooks.push([it, it.def.hooks]); }
+        for (const it of u.finds) if (it) add(it.def.mods), it.def.hooks && u.hooks.push([it, it.def.hooks]);
         for (const a of u.abil) if (a.lvl) { a.def.mods && add(typeof a.def.mods === "function" ? a.def.mods(a.lvl, u, this) : a.def.mods), a.def.hooks && u.hooks.push([a, a.def.hooks]); }
         u.talents.forEach((p, i) => { const t = p !== undefined && u.def.talents[i][p]; t && (add(t.mods), t.hooks && u.hooks.push([t, t.hooks])); });
         const t = this.teams[u.team]; t.trophies && (S.outp += 3 * t.trophies, S.hpr += 2 * t.trophies);
@@ -54143,7 +54144,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
         const n = s.stacks || 1; if (s.mods) for (const k in s.mods) S[k] = (S[k] || 0) + s.mods[k] * n; s.slow && (slow = Math.max(slow, s.slow * (s.max ? n : 1)));
         flag |= s.bits; s.shield && (shield += s.shield); s.hooks && (u.hooks ||= []).push([s, s.hooks]);
       }
-      const old = u.S; S.hp *= 1 + S.hpp / 100, S.dmg *= 1 + S.dmgp / 100, S.craft *= 1 + S.craftp / 100, S.cdr = Math.min(45, S.cdr), S.crit = Math.min(100, S.crit), S.tenacity = Math.min(60, S.tenacity);
+      if (flag & F.SHAKEN) flag &= ~F.STEADY; const old = u.S; S.hp *= 1 + S.hpp / 100, S.dmg *= 1 + S.dmgp / 100, S.craft *= 1 + S.craftp / 100, S.cdr = Math.min(45, S.cdr), S.crit = Math.min(100, S.crit), S.tenacity = Math.min(60, S.tenacity);
       const raw = S.speed * (1 + S.speedp / 100) * (1 - Math.min(80, slow * (1 - S.tenacity / 200)) / 100); S.speed = Math.max(0.5, u.cls === "hero" && raw > 5.2 ? 5.2 + (raw - 5.2) * 0.5 : raw);
       u.S = S, u.flag = flag, u.shield = shield;
       if (old && S.hp !== old.hp && u.hp > 0) u.hp = Math.min(S.hp, u.hp + Math.max(0, S.hp - old.hp)); if (old && S.stam > old.stam) u.stam += S.stam - old.stam; u.stam = Math.min(u.stam, S.stam);
@@ -54207,6 +54208,10 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
     pull(u, x, z, d, t = 0.3) { if (!u || u.dead || u.flag & (F.STEADY | F.INVULN) || u.cls === "engine" || u.cls === "boss") return; const l = Math.hypot(x - u.x, z - u.z), m = Math.min(d, Math.max(0, l - 0.9)); l > 0.1 && this.force(u, (x - u.x) / l * m, (z - u.z) / l * m, t); }
     force(u, dx, dz, t) { this.interrupt(u), u.swing = null, u.dash = { vx: dx / t, vz: dz / t, until: this.time + t, forced: true }, u.flag |= F.FORCED; this.say("knock", { id: u.id, dur: t, d: Math.hypot(dx, dz) }); }
     dash(u, x, z, speed = 12, o = {}) { let dx = x - u.x, dz = z - u.z, l = Math.hypot(dx, dz) || 0.01; if (o.leap) { const n = this.nav.near(x, z, u.team); dx = n.x - u.x, dz = n.z - u.z, l = Math.hypot(dx, dz) || 0.01; } u.path = null, u.swing = null, u.dash = { vx: dx / l * speed, vz: dz / l * speed, t0: this.time, until: this.time + l / speed, ...o, hits: new Set() }, u.ang = Math.atan2(dx, dz); this.say("dash", { id: u.id, dur: l / speed, leap: !!o.leap, x: u.x + dx, z: u.z + dz }); }
+     
+    halt(u) { const d = u.dash; if (!d || d.forced || d.leap || u.flag & F.INVULN) return false; u.dash = null, u.path = null; if (!this.nav.at(u.team, u.x, u.z)) { const n = this.nav.near(u.x, u.z, u.team); u.x = n.x, u.z = n.z; } d.end && d.end(this, u); return true; }
+     
+    unseat(src, u, dur) { if (!this.status(u, { id: "unseated", src, dur, shaken: true, name: "Unseated", icon: "shield-off" })) return false; this.tune(u), this.halt(u), this.fx("shock", { x: u.x, z: u.z, r: 1.2 }); return true; }
     blink(u, x, z) { const n = this.nav.near(x, z, u.team); this.fx("blink", { x: u.x, z: u.z, to: [n.x, n.z] }), u.x = u.px = n.x, u.z = u.pz = n.z, u.path = null, u.dash = null; }
     shoot(o) {
       const s = o.src, a = o.to ? Math.atan2(o.to.x - s.x, o.to.z - s.z) : o.ang ?? s.ang, x = o.x ?? s.x + Math.sin(a) * (s.r + 0.1), z = o.z ?? s.z + Math.cos(a) * (s.r + 0.1);
@@ -54235,7 +54240,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
       if (!h || h.cls !== "hero") return false; const now = this.time;
       switch (o.t) {
         case "buy": return this.buy(h, o.item); case "sell": return this.sell(h, o.at); case "level": return this.learn(h, o.slot); case "talent": return this.talent(h, o.tier, o.pick);
-        case "stance": this.teams[h.team].stance[o.lane] = clamp(o.value | 0, -1, 1); this.say("stance", { team: h.team, lane: o.lane, value: o.value }); return true; case "chest": return this.spend(h.team, o.id); case "guard": return this.hireGuard(h, o.id); case "call": return this.callUp(h.team, o.id, o.lane | 0, h.id);
+        case "stance": this.teams[h.team].stance[o.lane] = clamp(o.value | 0, -1, 1); this.say("stance", { team: h.team, lane: o.lane, value: o.value }); return true; case "chest": return this.spend(h.team, o.id); case "guard": return this.hireGuard(h, o.id); case "leave": return this.leaveFind(h, o.at); case "call": return this.callUp(h.team, o.id, o.lane | 0, h.id);
         case "auto": if (o.on !== undefined) h.auto = !!o.on; if (MODES.has(o.mode)) h.mode = o.mode; return true;
       }
       if (h.dead || this.winner !== null) return false;
@@ -54436,7 +54441,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
     chase(h, t, speed) {  
       const u = t.type === "unit", x = t.x + (u ? t.vx * 0.2 : 0), z = t.z + (u ? t.vz * 0.2 : 0), l = Math.hypot(x - h.x, z - h.z) || 1; if (u && l < 7 && this.nav.free(h.x, h.z, x, z, h.team, 0.2)) { h.path = null, this.walk(h, (x - h.x) / l, (z - h.z) / l, Math.min(speed, l / DT)); return; } this.follow(h, t, speed);
     }
-    gap(u, t) { return Math.hypot(t.x - u.x, t.z - u.z) - t.r - u.r; }
+    gap(u, t) { const g = Math.hypot(t.x - u.x, t.z - u.z) - t.r - u.r; return t.type === "struct" && u.cls === "hero" && this.has(u, "longgun") ? g + (u.def.base.range > 3 ? 2.5 : 1) : g; }  
     engage(u, t, now) {  
       const S = u.S, gap = this.gap(u, t), a = Math.atan2(t.x - u.x, t.z - u.z);
       if (gap <= S.range + (u.swing ? 0.5 : 0)) { u.path = null, u.stop = now; u.ang += clamp(turn(a - u.ang), -0.75, 0.75); if (!u.swing && now >= u.nextHit && !(u.flag & F.DISARM) && Math.abs(turn(a - u.ang)) < 0.7) this.swingAt(u, t, a); return true; }
@@ -54449,17 +54454,17 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
     freeSwing(h, ang) {
       const S = h.S, now = this.time; h.face = ang; if (h.swing || now < h.nextHit || h.casting || h.flag & (STOP | F.DISARM | F.FEAR)) return false; if (h.channel && !h.channel.free) this.interrupt(h); h.order = null;
       let best = null, m = 1e9; const half = S.range > 3 ? 0.16 : 0.95, see = (u, d) => { const off = Math.abs(turn(Math.atan2(u.x - h.x, u.z - h.z) - ang)) - (S.range > 3 ? Math.min(0.5, u.r * 1.3 / (d + 0.1)) : 0); if (off < half) { const k = d + off * (S.range > 3 ? 14 : 2.2) - (u.cls === "hero" ? 0.8 : 0); k < m && (m = k, best = u); } };
-      this.each(h.x, h.z, S.range + h.r + 0.5, (u) => { if (u.team === h.team || u.flag & F.UNTARGET || !this.sees(h.team, u)) return; see(u, this.gap(h, u)); }); if (!best) for (const b of this.structsNear(h.team, h.x, h.z, S.range + h.r + 0.4)) see(b, this.gap(h, b)); h.ang += clamp(turn(ang - h.ang), -1.2, 1.2); h.target = best ? best.id : 0, h.struckAt = now, this.swingAt(h, best, ang, true); return true;
+      this.each(h.x, h.z, S.range + h.r + 0.5, (u) => { if (u.team === h.team || u.flag & F.UNTARGET || !this.sees(h.team, u)) return; see(u, this.gap(h, u)); }); if (!best) for (const b of this.structsNear(h.team, h.x, h.z, S.range + h.r + 0.4)) this.gap(h, b) <= S.range + 0.4 && see(b, this.gap(h, b)); h.ang += clamp(turn(ang - h.ang), -1.2, 1.2); h.target = best ? best.id : 0, h.struckAt = now, this.swingAt(h, best, ang, true); return true;
     }
     strike(u, s) {
-      const S = u.S, t = this.get(s.target), ranged = S.range > 3; if (!t || t.dead || t.hp <= 0) { if (ranged && s.free) this.shoot({ src: u, ang: s.ang, speed: u.def.shotSpeed || 17, range: S.range + 1, r: 0.35, look: u.def.shot || "arrow", hit: (w, p, q) => { w.blow(u, q); } }); else !ranged && this.say("miss", { id: u.id }); return; }
-      if (ranged) { this.shoot({ src: u, to: t, speed: u.def.shotSpeed || (u.cls === "hero" ? 19 : 15), look: u.def.shot || "arrow", arc: u.def.arc, hit: (w, p, q) => { w.blow(u, q); if (u.def.splash) { w.fx("stonefall", { x: p.x, z: p.z, r: u.def.splash }); for (const o of w.foes(u.team, p.x, p.z, u.def.splash)) o !== q && w.damage(u, o, u.S.dmg * 0.7, "steel", { heavy: true }); } } }); return; }
+      const S = u.S, t = this.get(s.target), ranged = S.range > 3, gun = u.cls === "hero" && this.has(u, "longgun"); if (!t || t.dead || t.hp <= 0) { if (ranged && s.free) this.shoot({ src: u, ang: s.ang, speed: u.def.shotSpeed || 17, range: S.range + 1, r: 0.35, look: gun ? "bullet" : u.def.shot || "arrow", hit: (w, p, q) => { w.blow(u, q); } }); else !ranged && this.say("miss", { id: u.id }); return; }
+      if (ranged) { this.shoot({ src: u, to: t, speed: gun ? 28 : u.def.shotSpeed || (u.cls === "hero" ? 19 : 15), look: gun ? "bullet" : u.def.shot || "arrow", arc: !gun && u.def.arc, hit: (w, p, q) => { w.blow(u, q); if (u.def.splash) { w.fx("stonefall", { x: p.x, z: p.z, r: u.def.splash }); for (const o of w.foes(u.team, p.x, p.z, u.def.splash)) o !== q && w.damage(u, o, u.S.dmg * 0.7, "steel", { heavy: true }); } } }); return; }
       if (this.gap(u, t) > S.range + 1.1) { this.say("miss", { id: u.id }); return; } this.blow(u, t);
       if (S.cleave && !u.dead) for (const o of this.foesCone(u.team, u.x, u.z, u.ang, S.range + 1.1, 1.1).slice(0, 7)) o !== t && this.damage(u, o, S.dmg * S.cleave / 100, "steel", { cleave: true });
     }
     blow(u, t) {  
       const S = u.S; if (t.dead || t.hp <= 0) return; let v = S.dmg * (u.cls === "hero" ? 1 : 0.92 + this.rand() * 0.16), crit = false; if (S.crit > 0 && t.type === "unit" && this.rand() * 100 < S.crit) crit = true, v *= 1 + S.critd / 100;
-      const bonus = u.def.vs && (u.def.vs[t.def?.trait] || u.def.vs[t.cls]); bonus && (v *= bonus); const info = { attack: true, crit, bonus: 0 }; u.hooks && this.call(u, "attackHit", t, info); this.damage(u, t, v + info.bonus, "steel", info);
+      const bonus = u.def.vs && (u.def.vs[t.def?.trait] || u.def.vs[t.cls] || u.def.guard && t.horse && u.def.vs.horse); bonus && (v *= bonus); const info = { attack: true, crit, bonus: 0 }; u.hooks && this.call(u, "attackHit", t, info); this.damage(u, t, v + info.bonus, "steel", info);
     }
 
      
@@ -54729,7 +54734,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
   P.campLoss = function (u, by) {
     const c = u.home.camp, now = this.time, h = by?.cls === "hero" ? by : null, team = by ? by.team : -1; if (u.def.leader && h) { const b = FR.BOONS[c.def.boon]; this.status(h, { ...b, src: h }), this.say("boon", { id: h.id, what: b.id }); }
     if (u.cls === "boss" && team >= 0 && team < 2) { const t = this.teams[team]; this.say("slain", { pit: c.key, team, by: by.id }); for (const a of this.heroes) if (a.team === team) this.pay(a, c.key === "king" ? 260 : 130, "boss"), this.learnt(a, c.key === "king" ? 420 : 190); if (c.key === "captain") { t.trophies = Math.min(4, t.trophies + 1), this.chest(team, 220); for (const a of this.heroes) a.team === team && (a.dirty = true); } else this.crown(team, h, c); }
-    if (c.units.some((v) => !v.dead)) return; c.next = now + c.def.back; team >= 0 && team < 2 && this.chest(team, 22); this.say("cleared", { key: c.key, kind: c.kind, by: by?.id || 0, team }); if (c.def.hire && team < 2 && team >= 0) this.hire(team, c, c.def.hire);
+    if (c.units.some((v) => !v.dead)) return; c.next = now + c.def.back; team >= 0 && team < 2 && this.chest(team, 22); this.say("cleared", { key: c.key, kind: c.kind, by: by?.id || 0, team }); { let f = h, m = c.r + 8; if (!f) for (const q of this.heroes) { const d = Math.hypot(q.x - c.x, q.z - c.z); q.team === team && !q.dead && d < m && (m = d, f = q); } f && this.findAt(f, c); } if (c.def.hire && team < 2 && team >= 0) this.hire(team, c, c.def.hire);
   };
    
   P.hire = function (team, c, n) { let lane = 0, m = 1e9; for (let i = 0; i < LANES; i++) { const d = toLine(this.land.roads[i], c.x, c.z)[0]; d < m && (m = d, lane = i); } for (let i = 0; i < n; i++) { const q = this.nav.near(c.x + i - 1, c.z + 1, team), u = this.troop("marauder", team, q.x, q.z, "bandit"); u.cls = "soldier", this.age(u), u.lane = lane, u.off = i - 1; } this.say("hire", { team, lane, n }); };
@@ -54758,10 +54763,12 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
   man("shieldman", "Shield Bearer", "foot", { hp: 900, dmg: 26, armour: 12, ward: 8, atk: 1.3, range: 0.9, speed: 3.1 }, { scale: 1.08, mass: 1.7 });
   man("bolter", "Hired Archer", "bow", { hp: 480, dmg: 44, armour: 4, ward: 4, atk: 1.9, range: 6.6, speed: 3.1 }, { shot: "arrow", arc: true, row: 2 });
   man("lancer", "Hired Rider", "horse", { hp: 850, dmg: 46, armour: 8, ward: 6, atk: 1.4, range: 1.1, speed: 3.7 }, { r: 0.45, mass: 2.2, vs: { bow: 1.5 } });
+  man("musketeer", "Musketeer", "bow", { hp: 460, dmg: 110, armour: 4, ward: 4, atk: 3.4, range: 7.6, speed: 3, penp: 50 }, { shot: "bullet", shotSpeed: 28, wind: 0.6, vs: { horse: 1.35 }, row: 2 });
   FR.GUARDLEVEL = 10, FR.GUARDMOST = 4;
   FR.GUARDS = {
     shieldman: { id: "shieldman", name: "Shield Bearer", icon: "shield", price: 500, S: (l) => ({ hp: 700 + 85 * l, dmg: 18 + 2 * l }), text: "A tough man with sword and shield. Within 4 tiles of you he takes 15 % of the harm meant for you." },
     bolter: { id: "bolter", name: "Hired Archer", icon: "crosshair", price: 500, S: (l) => ({ hp: 420 + 42 * l, dmg: 28 + 4.2 * l }), text: "Shoots at whoever comes near you, from up to 6.6 tiles away." },
+    musketeer: { id: "musketeer", name: "Musketeer", icon: "crosshair", price: 750, S: (l) => ({ hp: 400 + 40 * l, dmg: 64 + 8 * l }), text: "Slow to load, but his ball flies 7.6 tiles and half of all armour does not stop it. A third more harm to riders and to heroes on horseback." },
     lancer: { id: "lancer", name: "Hired Rider", icon: "chevrons-up", price: 800, S: (l) => ({ hp: 650 + 68 * l, dmg: 32 + 3.6 * l }), text: "A fast rider with a hard blow. Half as much harm again to archers." } };
   FR.CALLS = {
     warband: { id: "warband", name: "Warband", icon: "swords", cost: 1200, cd: 60, road: true, text: "A captain, six champions, two riders and a ram set out at once from the foremost building on your road." },
@@ -54797,6 +54804,44 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
     if (id === "drums") for (const u of this.units) u.team === team && !u.dead && u.cls === "soldier" && this.status(u, { id: "drums", src: u, dur: 25, good: true, mods: { dmgp: 30, speedp: 20 } });
     this.say("call", { team, what: id, lane, by }); return true;
   };
+})();
+
+ 
+ 
+ 
+ 
+(() => {
+  const P = FR.World.prototype, all = FR.finds = {}; FR.FINDCHANCE = 0.5, FR.FINDPAY = 100;
+  const find = (id, name, icon, mods, text = "", hooks) => { all[id] = { id, name, icon, text, mods, hooks, find: true, price: 0 }; };
+  find("wolftooth", "Wolf's Tooth", "bone", { dmg: 6 });
+  find("whetstone", "Worn Whetstone", "gem", { pen: 2 });
+  find("rabbitfoot", "Rabbit's Foot", "paw-print", { crit: 5 });
+  find("knuckles", "Knucklebones", "circle-dot", { aspd: 7 });
+  find("leechjar", "Leech Jar", "droplet", { steal: 3 });
+  find("candle", "Candle Stub", "flame", { craft: 14 });
+  find("toad", "Dried Toad", "ghost", { wpen: 2 });
+  find("bell", "Silver Bell", "bell", { cdr: 3 });
+  find("spoon", "Stolen Spoon", "heart-handshake", { healp: 5, hp: 30 });
+  find("tinflask", "Tin Flask", "flask-conical", { stam: 60, stamr: 5 });
+  find("copperring", "Copper Ring", "circle-dot", { hp: 90 });
+  find("hornbutton", "Horn Button", "shield", { armour: 2 });
+  find("saintmedal", "Saint in Lead", "badge-check", { ward: 2 });
+  find("flower", "Pressed Flower", "flower-2", { hpr: 8 });
+  find("horseshoe", "Bent Horseshoe", "anchor", { tenacity: 6 });
+  find("crowfeather", "Crow's Feather", "feather", { speedp: 2 });
+  find("glasseye", "Glass Eye", "eye", { sight: 1.5 });
+  find("thimble", "Spiked Thimble", "asterisk", { thorns: 8 });
+  find("purse", "Cutpurse's Purse", "coins", {}, "Each soldier or bandit you kill brings 2 gold more, a hero 25.", { kill(w, h, t) { t.type === "unit" && w.pay(h, t.cls === "hero" ? 25 : 2, "find"); } });
+  find("rope", "Hangman's Rope", "link", {}, "3 % more harm to heroes below half of their health.", { out(w, h, t, v) { if (t.cls === "hero" && t.hp < t.S.hp * 0.5) return v * 1.03; } });
+  find("ember", "Ember Box", "sun", {}, "Out of a fight for 5 seconds, 0.4 % of your health comes back each second.", { tick(w, h) { if (!h.dead && w.time - Math.max(h.lastHurt, h.lastHit) > 5) w.heal(h, h, h.S.hp * 0.002, true); } });
+  find("map", "Smuggler's Map", "map", {}, "6 % faster while you are not in a fight.", { tick(w, h) { if (w.time - Math.max(h.lastHurt, h.lastHit) > 4) w.status(h, { id: "smuggler", src: h, dur: 0.8, good: true, mods: { speedp: 6 } }); } });
+
+  P.findAt = function (h, c) {
+    if (!c.pit && this.rand() >= FR.FINDCHANCE) return; const held = new Set(this.heroes.flatMap((q) => q.finds.map((f) => f?.def.id))), left = Object.keys(all).filter((id) => !held.has(id)); if (!left.length) return;
+    const id = left[Math.min(left.length - 1, this.rand() * left.length | 0)], at = h.finds.indexOf(null); if (at < 0) { this.pay(h, FR.FINDPAY, "find"), this.say("find", { id: h.id, what: id, sold: FR.FINDPAY }); return; }
+    h.finds[at] = { def: all[id], ready: 0, data: {} }, h.dirty = true, this.say("find", { id: h.id, what: id, sold: 0 });
+  };
+  P.leaveFind = function (h, at) { if (!h.finds[at]) return false; h.finds[at] = null, h.dirty = true; return true; };
 })();
 
  
@@ -54957,7 +55002,41 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
       w.zone({ src: h, kind: "lantern", x: p.x, z: p.z, r: 8, dur: 90, every: 0.5, sees: true, tick(w, z, foes) { for (const u of foes) if (u.flag & F.STEALTH || u.patch) w.status(u, { id: "lantern", src: h, dur: 0.8, reveal: true, name: "Lit Up", icon: "eye" }); } }); w.fx("mark", { x: p.x, z: p.z, r: 1 });
     } });
 
-  const NAMES = { start: "To begin with", part: "Parts", boots: "Boots", blade: "Blades", bow: "Bows and quick hands", craft: "Craft", armour: "Against steel", ward: "Against craft", help: "Help and command", siege: "Siege", drink: "Field goods" };
+   
+  const rider = (u) => !!u && (u.horse || u.def?.trait === "horse"), steady = (u) => !!u && !u.dead && body(u) && (u.flag & F.STEADY) !== 0;
+  item({ id: "billhook", name: "Footman's Billhook", icon: "anchor", group: "blade", price: 2600, from: ["broadsword", "belt"], mods: { dmg: 30, hp: 300, armour: 3 }, cd: 8, text: "15 % more harm to riders and to heroes on horseback. Every 8 seconds your blow hooks a hero: he is 40 % slower for 2 seconds, even when nothing can hold him.", ai: { good: ["Fighter", "Tank", "Starter", "Assassin"], against: ["horse"] },
+    hooks: { out(w, h, t, v) { if (rider(t)) return v * 1.15; }, attackHit(w, h, t) { if (hero(t) && !t.dead && rested(this, w, 8)) w.status(t, { id: "hooked", src: h, dur: 2, mods: { speedp: -40 }, name: "Hooked", icon: "anchor" }); } } });
+  item({ id: "pike", name: "Long Pike", icon: "move-up-right", group: "blade", price: 3600, from: ["broadsword", "bodkin", "belt"], mods: { dmg: 50, hp: 300, pen: 4 }, cd: 10, text: "20 % more harm to riders and to heroes on horseback. Your blow at a hero whom nothing can hold ends that for 3 seconds and stops his charge. Every 10 seconds.", ai: { good: ["Fighter", "Marksman", "Assassin", "Starter", "Tank"], against: ["horse"] },
+    hooks: { out(w, h, t, v) { if (rider(t)) return v * 1.2; }, attackHit(w, h, t) { if (hero(t) && steady(t) && rested(this, w, 10)) w.unseat(h, t, 3); } } });
+  item({ id: "giantsbane", name: "Giant's Bane", icon: "axe", group: "blade", price: 4200, from: ["broadsword", "bodkin", "gloves"], mods: { dmg: 60, penp: 20, aspd: 15 }, text: "Against a hero with more health than you: 1 % more harm for each 60 health he has more, up to 25 %, or 10 % for heroes who shoot.", ai: { good: ["Marksman", "Fighter", "Assassin"], against: ["tanks", "horse"] },
+    hooks: { out(w, h, t, v) { if (hero(t) && t.S.hp > h.S.hp) return v * (1 + Math.min(h.def.base.range > 3 ? 10 : 25, (t.S.hp - h.S.hp) / 60) / 100); } } });
+  item({ id: "wolfpelt", name: "Pelt of the White Wolf", icon: "activity", group: "blade", price: 4000, from: ["strap", "broadsword", "belt"], mods: { dmg: 45, hp: 400, steal: 12, armour: 3 }, text: "Below half of your health you strike 30 % faster and take 12 % less harm.", ai: { good: ["Fighter", "Assassin"], against: ["steel"] },
+    hooks: { tick(w, h) { if (h.hp < h.S.hp * 0.5) lend(w, h, h, { id: "wolfpelt", mods: { aspd: 30, inp: -12 }, name: "At Bay", icon: "activity" }, 1.2); } } });
+
+   
+  item({ id: "longgun", name: "Long Gun", icon: "crosshair", group: "gun", price: 3400, from: ["broadsword", "fieldbook"], mods: { dmg: 45, pen: 5, cdr: 8 }, text: "After an ability your blows reach 2.5 tiles farther for 5 seconds, and you shoot with the long gun. Who fights hand to hand reaches 1 tile farther. Buildings must be as near as ever.", ai: { good: ["Marksman"], against: ["horse"] },
+    hooks: { cast(w, h) { w.status(h, { id: "longgun", src: h, dur: 5, good: true, mods: { range: h.def.base.range > 3 ? 2.5 : 1 }, name: "Long Gun", icon: "crosshair" }), w.tune(h); } } });
+  item({ id: "twinpistol", name: "Twin Pistol", icon: "target", group: "gun", price: 3700, from: ["broadsword", "dirk", "gloves"], mods: { dmg: 35, crit: 20, aspd: 15 }, text: "A critical hit fires the second barrel at once: a second blow for 40 % of your damage, with everything your blows carry. It cannot be critical itself.", ai: { good: ["Marksman", "Assassin"] },
+    hooks: { attackHit(w, h, t, i) {
+      if (!i.crit || i.second || !body(t)) return; w.after(0.13, () => { if (h.dead || t.dead) return; w.shoot({ src: h, to: t, speed: 28, look: "bullet", hit(w, p, q) { if (q.dead) return; const info = { attack: true, crit: false, bonus: 0, second: true }; w.call(h, "attackHit", q, info), w.damage(h, q, h.S.dmg * 0.4 + info.bonus, "steel", info); } }); });
+    } } });
+
+  item({ id: "cinnabar", name: "Cinnabar Crown", icon: "crown", group: "craft", price: 4000, from: ["case", "case", "belt"], mods: { craft: 135, hp: 250, wpen: 4 }, cd: 10, text: "Your abilities do 12 % more harm to heroes with more health than you. An ability that hurts a hero whom nothing can hold ends that for 3 seconds and stops his charge. Every 10 seconds.", ai: { good: ["Mage", "Support"], against: ["horse", "tanks"] },
+    hooks: { out(w, h, t, v, i) { if (skill(i) && hero(t) && t.S.hp > h.S.hp) return v * 1.12; }, deal(w, h, t, v, i) { if (skill(i) && hero(t) && steady(t) && rested(this, w, 10)) w.unseat(h, t, 3); } } });
+  item({ id: "harness", name: "King's Harness", icon: "crown", group: "armour", price: 4200, from: ["mail", "belt", "medal", "gambeson"], mods: { armour: 15, ward: 8, hp: 400 }, cd: 20, text: "Whatever stuns, roots or frightens you lets go after half a second, and for 2 seconds nothing holds you. Every 20 seconds.", ai: { good: ["Tank", "Starter", "Fighter"], against: ["stun", "horse", "steel"] },
+    hooks: { tick(w, h) {
+      const held = h.st.filter((s) => foul(s, h) && s.bits & (F.STUN | F.ROOT | F.FEAR | F.TAUNT)); if (!held.length || w.time < this.ready || this.data.set > w.time) return; this.data.set = w.time + 0.6; const at = Math.min(...held.map((s) => s.at)), it = this;
+      w.after(Math.max(0, at + 0.5 - w.time), () => { if (h.dead || w.time < it.ready) return; const l = h.st.filter((s) => foul(s, h) && s.bits & (F.STUN | F.ROOT | F.FEAR | F.TAUNT)); if (!l.length) return; it.ready = w.time + 20; for (const s of l) w.cure(h, s.id); w.status(h, { id: "harness", src: h, dur: 2, steady: true, good: true, name: "Unshaken", icon: "crown" }), w.tune(h), w.fx("bless", { x: h.x, z: h.z, id: h.id }); });
+    } } });
+  item({ id: "chrism", name: "Holy Chrism", icon: "sun", group: "help", price: 3600, from: ["pennon", "fieldbook", "medal"], mods: { hp: 350, cdr: 12, healp: 15, ward: 6, stamr: 10 }, cd: 80, range: 8, free: true, text: "Use, also while you are held: all heroes of yours within 8 tiles are freed of stuns, roots and slows. For 2 seconds nothing holds them, and a shield takes 100 + 12 per level.", ai: { use: "save", good: ["Support", "Tank", "Starter"], against: ["stun", "horse"] },
+    use(w, h) { for (const u of w.friends(h.team, h.x, h.z, 8, "hero")) w.cleanse(u), w.status(u, { id: "chrism", src: h, dur: 2, steady: true, good: true, name: "Anointed", icon: "sun" }), w.shield(h, u, 100 + 12 * h.lvl, 4, "chrismshield"), w.tune(u); w.fx("holy", { x: h.x, z: h.z, r: 8 }); } });
+  item({ id: "caltrops", name: "Bag of Caltrops", icon: "asterisk", group: "help", price: 2200, from: ["belt", "gambeson", "fieldbook"], mods: { hp: 250, armour: 5, cdr: 8 }, cd: 35, aim: "point", range: 7, text: "Use: strews iron thorns up to 7 tiles away, 2.5 tiles around, for 6 seconds. Foes in them are 30 % slower. A rider's charge through them ends there, he is 50 % slower for 1.5 seconds, even when nothing can hold him, and takes 80 + 10 per level.", ai: { use: "engage", good: ["Tank", "Starter", "Support", "Mage"], against: ["horse"] },
+    use(w, h, t) {
+      const d = Math.hypot(t.x - h.x, t.z - h.z), k = d > 7 ? 7 / d : 1, x = h.x + (t.x - h.x) * k, z = h.z + (t.z - h.z) * k, lvl = h.lvl, hit = new Map();
+      w.zone({ src: h, x, z, r: 2.5, delay: 0.3, dur: 6, every: 0.1, look: "caltrops", tick(w, q, foes) { for (const u of foes) { w.status(u, { id: "thorns", src: h, dur: 0.4, slow: 30, name: "Iron Thorns", icon: "asterisk" }); if (!rider(u) || (hit.get(u.id) || 0) > w.time || !w.halt(u)) continue; hit.set(u.id, w.time + 1.5), w.damage(h, u, 80 + 10 * lvl, "steel", { ability: "caltrops", heavy: true }), w.status(u, { id: "lamed", src: h, dur: 1.5, mods: { speedp: -50 }, name: "Lamed Horse", icon: "asterisk" }); } } });
+    } });
+
+  const NAMES = { start: "To begin with", part: "Parts", boots: "Boots", blade: "Blades", bow: "Bows and quick hands", gun: "Guns", craft: "Craft", armour: "Against steel", ward: "Against craft", help: "Help and command", siege: "Siege", drink: "Field goods" };
   FR.shopOrder = Object.keys(NAMES).map((id) => ({ id, name: NAMES[id], items: Object.values(FR.items).filter((d) => d.group === id).map((d) => d.id) }));
 })();
 
@@ -56830,7 +56909,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
           const all = has(h, 2, 0) ? 4 : 3; h.order = null; w.status(h, { id: "valerian_thunder", src: h, dur: all * 1.15 + 0.3, steady: true, good: true, name: "Thunder of Hooves", icon: "repeat", mods: { inp: -25 } });
           if (has(h, 2, 1)) for (const o of [-1.4, 1.4]) { const u = w.summon(h, "rider", h.x + Math.cos(t.ang) * o, h.z - Math.sin(t.ang) * o, { life: 16, ang: t.ang }); w.age(u); }
           const ride = (i, ang) => {
-            if (h.dead || !w.has(h, "valerian_thunder")) return; const s = Math.sin(ang), c = Math.cos(ang), e = reach(w, h, h.x + s * 8, h.z + c * 8), len = Math.max(0.5, near(e.x - h.x, e.z - h.z)); h.ang = ang; if (i) w.zone({ src: h, x: h.x, z: h.z, r: 1.2, len, ang, delay: 0.4, dur: 0.05, look: "warn" });
+            if (h.dead || !w.has(h, "valerian_thunder")) return; if (h.flag & F.STUN) return w.cure(h, "valerian_thunder"); const s = Math.sin(ang), c = Math.cos(ang), e = reach(w, h, h.x + s * 8, h.z + c * 8), len = Math.max(0.5, near(e.x - h.x, e.z - h.z)); h.ang = ang; if (i) w.zone({ src: h, x: h.x, z: h.z, r: 1.2, len, ang, delay: 0.4, dur: 0.05, look: "warn" });
             w.after(i ? 0.4 : 0, () => {
               if (h.dead || !w.has(h, "valerian_thunder")) return; h.order = null, h.path = null; w.fx("dust", { x: h.x, z: h.z, r: 1.6, ang }); w.dash(h, e.x, e.z, 13, { dodge: true, r: 1.2, hit: (_, me, u) => { w.damage(h, u, hooves(l, h), "steel", { ability: "valerian_thunder", aoe: true, heavy: true }); if (u.dead) return; const side = (u.x - h.x) * c - (u.z - h.z) * s >= 0 ? 1 : -1; w.push(u, u.x - c * side, u.z + s * side, 1, 0.2); w.status(u, { id: "valerian_hooves", src: h, dur: 1.5, slow: 30, name: "Ridden down" }); } });
               if (i + 1 < all) w.after(len / 13 + 0.1, () => { if (h.dead) return; const o = h.order, to = o && o.x !== undefined ? o : h.steer ? { x: h.x + h.steer.x, z: h.z + h.steer.z } : w.foes(h.team, h.x, h.z, 10, "hero").find((u) => w.sees(h.team, u)); h.order = null, h.path = null; ride(i + 1, to && near(to.x - h.x, to.z - h.z) > 0.3 ? Math.atan2(to.x - h.x, to.z - h.z) : turn(ang + Math.PI)); });
@@ -57644,14 +57723,24 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
    
    
   P.study = function () {
-    if (this.time - (this.studied || -99) < 25) return this.trouble; this.studied = this.time; const t = this.trouble = { steel: 0, craft: 0, heal: 0, stun: 0, tanks: 0, burst: 0, crit: 0, stealth: 0 };
-    for (const k of this.foes) { const G = this.guess(k), w = 0.5 + k.f.lvl / 12 + k.f.kills * 0.07 - k.f.deaths * 0.03; let steel = G.S.dmg / G.S.atk * 4 * (G.S.range > 3 ? 1 : 0.8), craft = 0; for (const a of G.abil) { const f = this.facts(a.def), l = Math.max(1, a.lvl); if (f.dmg) { const v = f.dmg(l, G); if (f.kind === "craft") craft += v; else steel += v; } if (f.heal) t.heal += w * 0.5; if (f.stun) t.stun += w * 0.35; } const all = steel + craft || 1; t.steel += w * steel / all, t.craft += w * craft / all; if (G.S.armour > 14 + k.f.lvl || k.f.def.role === "Tank") t.tanks += w * 0.6; if (k.f.def.role === "Assassin" || k.f.def.role === "Mage") t.burst += w * 0.5; if (k.f.items.includes("headsman") || k.f.items.includes("windlass")) t.crit += w * 0.6; }
+    if (this.time - (this.studied || -99) < 25) return this.trouble; this.studied = this.time; const t = this.trouble = { steel: 0, craft: 0, heal: 0, stun: 0, tanks: 0, burst: 0, crit: 0, stealth: 0, horse: 0 };
+    for (const k of this.foes) { const G = this.guess(k), w = 0.5 + k.f.lvl / 12 + k.f.kills * 0.07 - k.f.deaths * 0.03; let steel = G.S.dmg / G.S.atk * 4 * (G.S.range > 3 ? 1 : 0.8), craft = 0; for (const a of G.abil) { const f = this.facts(a.def), l = Math.max(1, a.lvl); if (f.dmg) { const v = f.dmg(l, G); if (f.kind === "craft") craft += v; else steel += v; } if (f.heal) t.heal += w * 0.5; if (f.stun) t.stun += w * 0.35; } const all = steel + craft || 1; t.steel += w * steel / all, t.craft += w * craft / all; if (G.S.armour > 14 + k.f.lvl || k.f.def.role === "Tank") t.tanks += w * 0.6; if (k.f.def.role === "Assassin" || k.f.def.role === "Mage") t.burst += w * 0.5; if (FR.HORSE.has(k.f.def.look.kind)) t.horse += w * 0.8; if (k.f.items.includes("headsman") || k.f.items.includes("windlass")) t.crit += w * 0.6; }
     return t;
   };
+   
+  P.fits = function (h, plan) {
+    const t = this.study(), sum = t.steel + t.craft || 1, need = { steel: (t.steel / sum - 0.5) * 3, craft: (t.craft / sum - 0.5) * 3, heal: t.heal - 0.6, stun: t.stun - 1.2, tanks: t.tanks - 1, burst: t.burst - 0.7, crit: t.crit - 0.5, stealth: -1, horse: t.horse - 0.5 };
+    const fit = (id) => { const d = FR.items[id], a = d.ai || {}; let v = plan.includes(id) ? 1.5 : 0; if (!(a.good || []).includes(h.def.role) && !(a.good || []).includes(h.def.second) && !plan.includes(id)) return -9; for (const q of a.against || []) v += clamp(need[q] || 0, -0.8, 1.2) * 1.1; return v; }; fit.need = need; return fit;
+  };
+  const DEAR = 3000;  
+  P.dear = function (h) {  
+    if (!this.L.clever || this.T.plain) return null; const plan = (h.def.build || []).filter((i) => FR.items[i]), core = plan.slice(0, 3), own = h.items.map((i) => i?.id), fit = this.fits(h, plan);
+    const best = Object.values(FR.items).filter((d) => d.price > DEAR && !own.includes(d.id)).map((d) => [fit(d.id) + ((d.ai.good || []).includes(h.def.role) ? 0.6 : 0), d.id]).filter((p) => p[0] > -0.5).sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? -1 : 1))[0]; if (!best) return null;
+    let at = -1, m = 1e9; own.forEach((id, i) => { const v = !id ? -99 : FR.items[id].boots || FR.items[id].price > DEAR || core.includes(id) ? 1e9 : fit(id) + FR.items[id].price / 5000; if (v < m) m = v, at = i; }); return at < 0 ? null : { id: best[1], at };
+  };
   P.outfit = function (h, c) {  
-    const plan = (h.def.build || []).filter((i) => FR.items[i]); if (!this.L.clever || this.T.plain) return plan; if (this.time - c.buildAt < 40 && c.build) return c.build; c.buildAt = this.time; const t = this.study(), have = h.items.map((i) => i?.id), sum = t.steel + t.craft || 1; const need = { steel: (t.steel / sum - 0.5) * 3, craft: (t.craft / sum - 0.5) * 3, heal: t.heal - 0.6, stun: t.stun - 1.2, tanks: t.tanks - 1, burst: t.burst - 0.7, crit: t.crit - 0.5, stealth: -1 };
-    const fit = (id, i) => { const d = FR.items[id], a = d.ai || {}; let v = plan.includes(id) ? 1.5 : 0; if (!(a.good || []).includes(h.def.role) && !(a.good || []).includes(h.def.second) && !plan.includes(id)) return -9; for (const q of a.against || []) v += clamp(need[q] || 0, -0.8, 1.2) * 1.1; return v; };
-    const core = plan.slice(0, 3), rest = plan.slice(3), pool = Object.values(FR.items).filter((d) => d.price >= 1500 && !core.includes(d.id)).map((d) => [fit(d.id), d.id]).filter((p) => p[0] > 0 || rest.includes(p[1])).sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? -1 : 1)).map((p) => p[1]); const out = core.slice(); for (const id of have) if (id && FR.items[id].price >= 1500 && !out.includes(id)) out.push(id); for (const id of pool) { if (out.length >= 6) break; if (!out.includes(id)) out.push(id); }
+    const plan = (h.def.build || []).filter((i) => FR.items[i]); if (!this.L.clever || this.T.plain) return plan; if (this.time - c.buildAt < 40 && c.build) return c.build; c.buildAt = this.time; const have = h.items.map((i) => i?.id), fit = this.fits(h, plan), need = fit.need;
+    const core = plan.slice(0, 3), rest = plan.slice(3), pool = Object.values(FR.items).filter((d) => d.price >= 1500 && (d.price < DEAR || h.lvl > 13) && !core.includes(d.id)).map((d) => [fit(d.id) - (d.price > DEAR ? 0.5 : 0), d.id]).filter((p) => p[0] > 0 || rest.includes(p[1])).sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? -1 : 1)).map((p) => p[1]); const out = core.slice(); for (const id of have) if (id && FR.items[id].price >= 1500 && !out.includes(id)) out.push(id); for (const id of pool) { if (out.length >= 6) break; if (!out.includes(id)) out.push(id); }
      
     const b = out.findIndex((i) => FR.items[i].boots); if (b >= 0 && !have.some((i) => i && FR.items[i].boots && i !== "boots") && out[b] === "ironboots" && need.craft > 0.5 && FR.items.oxboots) out[b] = "oxboots"; else if (b >= 0 && !have.includes("ironboots") && out[b] === "oxboots" && need.steel > 0.7 && need.stun < 0.3) out[b] = "ironboots"; return c.build = out;
   };
@@ -57659,7 +57748,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
     const buy = (id) => { const p = this.e.price(h.id, id); if (p > gold) return false; if (!this.e.order(h.id, { t: "buy", item: id })) return false; gold -= p, spent = true; return true; }; let gold = h.gold, spent = false; const items = FR.items; if (!Object.keys(items).length) return; const own = h.items.map((i) => i?.id), count = own.filter(Boolean).length;
     if (!c.started) { c.started = true; const s = this.hunter === h.id && items.hunterskit ? "hunterskit" : START[h.def.role] || "militiablade"; items[s] && buy(s); return; }
     if (this.L.clever && h.lvl < 13) { if (h.stam < h.maxStam * 0.3 && count < 5 && gold > 200 && !own.includes("ale") && this.job[h.id]?.k !== "home" && Math.hypot(h.x - this.well.x, h.z - this.well.z) > 30) buy("ale"); }
-    const want = this.outfit(h, c), next = want.find((id) => !own.includes(id)); if (!next) { if (now > 600 && gold > 400 && own.includes(null) && !own.includes("ale") && items.ale) buy("ale"); this.escort_(h, now, gold); return; }
+    const want = this.outfit(h, c), next = want.find((id) => !own.includes(id)); if (!next) { if (now > 600 && gold > 400 && own.includes(null) && !own.includes("ale") && items.ale) buy("ale"); const d = this.dear(h); if (d) { const old = own[d.at], back = old ? Math.round(items[old].price * (h.items[d.at].n || 1) * 0.6) : 0; if (gold + back >= items[d.id].price && (!old || this.e.order(h.id, { t: "sell", at: d.at }))) { buy(d.id), c.build = null; return; } } this.escort_(h, now, gold, d); return; }
     const room = () => { const list = this.e.mine.find((q) => q.id === h.id).items; if (list.includes(null)) return true; let at = -1, m = 1e9; list.forEach((it, i) => { const d = items[it.id], parts = (d.price < 1200 && !d.drink && want.some((w) => w !== it.id && !own.includes(w) && uses(w, it.id))); const v = parts ? 1e6 : want.includes(it.id) ? 1e8 : d.price * (it.n || 1); if (v < m) m = v, at = i; }); if (m >= 1e6) return false; const v = this.e.order(h.id, { t: "sell", at }); return v; };
     const uses = (w, id) => (items[w].from || []).some((f) => f === id || uses(f, id)); const cost = this.e.price(h.id, next);
     if (cost <= gold) { if (!buy(next)) room() && buy(next); return; }
@@ -57668,7 +57757,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
   };
 
    
-  P.escort_ = function (h, now, gold) { if (h.lvl < FR.GUARDLEVEL || h.dead || gold < 900) return; const soft = h.S.range > 3, l = soft ? ["shieldman", "shieldman", "lancer", "bolter"] : ["bolter", "lancer", "shieldman", "bolter"], n = this.e.men.filter((m) => m.team === this.team && FR.GUARDS[m.kind] && Math.hypot(m.x - h.x, m.z - h.z) < 12).length; this.e.order(h.id, { t: "guard", id: l[Math.min(3, n)] }); };
+  P.escort_ = function (h, now, gold, saving) { if (h.lvl < FR.GUARDLEVEL || h.dead || gold < 900) return; const soft = h.S.range > 3, l = soft ? ["shieldman", "musketeer", "lancer", "musketeer"] : ["musketeer", "lancer", "shieldman", "bolter"], n = this.e.men.filter((m) => m.team === this.team && FR.GUARDS[m.kind] && Math.hypot(m.x - h.x, m.z - h.z) < 12).length; if (saving && n > 1) return; this.e.order(h.id, { t: "guard", id: l[Math.min(3, n)] }); };
 
    
   P.treasury = function (now) {
@@ -58884,7 +58973,7 @@ class MvEars {
  
  
 (() => {
-  const { DT } = FR, SPEEDS = [1, 2, 4], CALM = new Set(["buy", "sell", "level", "talent", "chest", "guard", "call", "stance", "auto"]);  
+  const { DT } = FR, SPEEDS = [1, 2, 4], CALM = new Set(["buy", "sell", "level", "talent", "chest", "guard", "leave", "call", "stance", "auto"]);  
    
   FR.SIGNALS = [
     { id: "help", name: "Help me", icon: "horn", needs: "place", dur: 40, text: "Come to me and fight with me." },
@@ -59856,6 +59945,7 @@ class MvEars {
    
   function dress(u) {
     if (u.cls === "hero") { const id = u.def?.id || u.hero, L = LOOKS[id]; if (L) return { key: id, L, team: u.team, army: mbArmy(u.team + 1, u.slot) }; const l = u.def.look; return { key: "plain/" + id, L: { of: [l.kind, l.realm, l.rank || 0, l.seed || 1], big: l.scale }, team: u.team, army: mbArmy(u.team + 1, u.slot) }; }
+    if (u.kind === "musketeer") return { key: "guard/musketeer/" + u.id % 2, L: { of: ["handgunner", "spain", 0, 1 + u.id % 2], big: u.scale || 1 }, team: u.team, army: u.team < 2 ? u.team + 1 : 0 };
     if (u.def?.guard) { const like = { shieldman: "deserter", bolter: "poacher", lancer: "outrider" }[u.kind]; return dress({ kind: like, id: like === "deserter" ? u.id % 2 * 2 : u.id, team: u.team, realm: u.realm, scale: u.scale }); }  
     const b = BANDIT[u.kind]; if (b) { const i = u.id % b.of.length, hired = u.team < 2; return { key: u.kind + "/" + i, L: { ...b, of: b.of[i] }, team: hired ? u.team : null, army: mbArmy(1, CAMP[u.kind][0]) }; }
     if (u.def?.trait === "straw" && u.owner?.cls === "hero") return dress(u.owner);  
@@ -61340,6 +61430,7 @@ class MvEars {
   };
   function called(w) {  
     const list = []; for (const h of w.heroes) { const one = (kind, id, more) => list.push({ cls: "summon", kind, id, owner: h, realm: h.realm, team: h.team, scale: 1, def: { ...FR.troops?.[kind], ...more } }); if (h.kind === "tariq") one("rider", 0), one("rider", 1); if (h.kind === "gaspard") for (let i = 0; i < 12; i++) one("ballista", i); if (h.kind === "xuan") one("keg", 0, { keg: true }); }
+    for (const i of [0, 1]) list.push({ cls: "summon", kind: "musketeer", id: i, realm: "spain", team: i, scale: 1, def: FR.troops.musketeer });
     const done = new Set(); for (const u of list) { const q = FR.menDress(u); if (done.has(q.key)) continue; done.add(q.key); const a = FR.wear(q.key, q.L, q.team); hold.push(a); for (const p of l0.get(a).pieces) for (const lod of [1, 0]) p.piece.cut?.[lod] || knCut(p.piece, lod); }
   }
   const hold = [];
@@ -61395,7 +61486,7 @@ class MvEars {
 
    
   const BODY = split(`sword blade mail .5; spear thrust flesh .35; archer arrow flesh 0; captain blade plate .35; rider thrust mail .2; champion blade plate .3; mangonel engine wood 0; ram ram wood 0;
-    cutpurse blade flesh 0; poacher arrow flesh 0; deserter blade mail .4; outrider blade flesh 0; marauder heavy mail .2; chief heavy mail 0; butcher heavy flesh 0; fox arrow flesh 0; reaver heavy plate 0; king heavy plate 0; commander blade plate .3; keg fist wood 0; strawman fist flesh 0; ballista bolt wood 0;
+    cutpurse blade flesh 0; poacher arrow flesh 0; deserter blade mail .4; outrider blade flesh 0; marauder heavy mail .2; chief heavy mail 0; butcher heavy flesh 0; fox arrow flesh 0; reaver heavy plate 0; king heavy plate 0; commander blade plate .3; keg fist wood 0; musketeer bullet flesh 0; strawman fist flesh 0; ballista bolt wood 0;
     aldric blade plate .5; wynn arrow flesh 0; edda fist mail 0; rowan thrust plate .2; hroald heavy flesh 0; ulfa heavy flesh 0; brokk heavy mail 0; sigrun stone flesh 0; rashid blade flesh 0; zahra flask flesh 0; idris falcon flesh 0; tariq thrust flesh 0; wei blade plate .6; liang fist flesh 0; mei bolt flesh 0; xuan firepot flesh 0;
     ren blade mail 0; ayame blade flesh 0; shizuka arrow mail 0; goro blade plate 0; amaury heavy plate 0; jehanne blade plate .3; gaspard stone mail 0; isolde bolt flesh 0; diego heavy mail 0; ines bullet flesh 0; rodrigo blade plate .5; tomas firepot flesh 0; cassian blade plate .5; livia stone flesh 0; drusa javelin flesh 0; valerian heavy plate .2`,
     (s) => { const [weapon, stuff, shield] = s.split(" "); return { weapon, stuff, shield: +shield }; });
@@ -62445,7 +62536,7 @@ class MvEars {
    
   const arc = (x, y, r, a, b, color, wide, alpha = 1) => { g.globalAlpha = alpha * 0.55, g.strokeStyle = C.dark, g.lineWidth = wide + 2, g.beginPath(), g.arc(x, y, r, a, b), g.stroke(); g.globalAlpha = alpha, g.strokeStyle = color, g.lineWidth = wide, g.stroke(); };
   function crosshair(v) {
-    const h = H.hero, x = v.width / 2, y = v.height / 2, t = v.clock, w = wall(), u = H.sight.unit, reach = u && H.sight.dist - (u.r || 0) - h.r <= h.S.range + 0.4, foe = u && !(u.flag & FR.F.UNTARGET), col = foe ? reach ? C.foe : "#f3c8a8" : C.pale, gap = H.aiming ? 9 : foe && reach ? 5 : 7;
+    const h = H.hero, x = v.width / 2, y = v.height / 2, t = v.clock, w = wall(), u = H.sight.unit, reach = u && (u.type === "struct" ? H.w.gap(h, u) : H.sight.dist - (u.r || 0) - h.r) <= h.S.range + 0.4, foe = u && !(u.flag & FR.F.UNTARGET), col = foe ? reach ? C.foe : "#f3c8a8" : C.pale, gap = H.aiming ? 9 : foe && reach ? 5 : 7;
     g.lineCap = "round"; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line([{ x: x + a * gap, y: y + b * gap }, { x: x + a * (gap + 5), y: y + b * (gap + 5) }], col, 2, 1);
     g.globalAlpha = 0.9, g.fillStyle = C.dark, g.beginPath(), g.arc(x, y, 2.2, 0, 7), g.fill(), g.fillStyle = col, g.beginPath(), g.arc(x, y, 1.3, 0, 7), g.fill();
      
@@ -62559,7 +62650,7 @@ class MvEars {
    
   K.face = (def, team, more = "") => { const u = FR.face?.(def.id); const dye = def.look?.dyes?.cloth ?? def.look?.dyes?.main; return `<i class="fFace t${team} ${more}" style="--dye:#${(dye ?? 0x3b4a52).toString(16).padStart(6, "0")}">${u ? `<img src="${u}" alt="" draggable="false">` : FR.icon(K.ROLE[def.role] || "user-round", 24)}</i>`; };
    
-  K.know = (h) => { if (!S.v.all && h.team !== S.me) { const f = S.eyes?.foes.find((q) => q.id === h.id); if (f) return f; } const d = K._d ||= {}; d.id = h.id, d.seen = true, d.lvl = h.lvl, d.dead = h.dead, d.back = h.back, d.hp = h.hp, d.max = h.S.hp, d.x = h.x, d.z = h.z, d.kills = h.kills, d.deaths = h.deaths, d.assists = h.assists, d.items = h.items; return d; };
+  K.know = (h) => { if (!S.v.all && h.team !== S.me) { const f = S.eyes?.foes.find((q) => q.id === h.id); if (f) return f; } const d = K._d ||= {}; d.id = h.id, d.seen = true, d.lvl = h.lvl, d.dead = h.dead, d.back = h.back, d.hp = h.hp, d.max = h.S.hp, d.x = h.x, d.z = h.z, d.kills = h.kills, d.deaths = h.deaths, d.assists = h.assists, d.items = h.items, d.finds = h.finds; return d; };
 
    
   K.panel = (p) => { p.every ??= 0.125; K.panels.push(p); return p; };
@@ -62654,10 +62745,10 @@ class MvEars {
         <button class="stats" data-a="stats" data-t="stats">${MAIN.map(([k, i]) => `<span>${FR.icon(i, 14)}<b></b></span>`).join("")}</button>
         <div class="core"><div class="tiles">${h.abil.map(ab).join("")}<hr>${DEEDS.map(([k, i], n) => `<div class="fAb deed"><button class="box" data-a="deed:${k}" data-t="deed:${n}">${FR.icon(i, 23)}<span class="sweep"></span><b class="cd"></b><kbd></kbd><em class="charge"></em>${n ? "" : `<em class="word"></em>`}</button></div>`).join("")}</div>
           <div class="gauge hp" data-t="health"><i class="sh"></i><i class="v"></i><b></b><small></small></div><div class="gauge sta" data-t="stamina"><i class="v"></i><b></b><small></small></div></div>
-        <div class="bag">${h.items.map((_, i) => `<button class="fItem" data-a="item:${i}" data-t="slot:${i}"><span class="ic"></span><span class="sweep"></span><b class="cd"></b><kbd></kbd><em class="n"></em></button>`).join("")}</div>
+        <div class="bag">${h.items.map((_, i) => `<button class="fItem" data-a="item:${i}" data-t="slot:${i}"><span class="ic"></span><span class="sweep"></span><b class="cd"></b><kbd></kbd><em class="n"></em></button>`).join("")}</div><div class="finds">${[0, 1].map((i) => `<button class="fItem" data-a="find:${i}" data-t="find:${i}"></button>`).join("")}</div>
         <div class="guards" data-t="guards"></div><div class="purse"><button class="money" data-a="shop" data-t="gold">${FR.icon("coins", 18)}<b></b><kbd></kbd></button><button class="goal" data-a="quick" data-t="goal"><span class="ic"></span><span class="nm"></span><kbd></kbd><i class="fill"></i></button><div class="kda" data-t="kda"><b></b><small></small></div></div></div>`); root.append(me);
       const q = (s) => me.querySelector(s), all = (s) => [...me.querySelectorAll(s)], tile = (e) => ({ e, box: e.querySelector(".box") || e, sweep: e.querySelector(".sweep"), cd: e.querySelector(".cd"), key: e.querySelector("kbd"), cost: e.querySelector(".toll"), charge: e.querySelector(".charge"), plus: e.querySelector(".plus"), pips: [...e.querySelectorAll(".pips i")], ic: e.querySelector(".ic"), n: e.querySelector(".n") });
-      Object.assign(this, { lv: q(".who .lv"), xp: q(".xp .v"), pic: q(".pic .fFace"), st: all(".stats b"), ab: all(".fAb:not(.deed)").map(tile), deed: all(".deed").map(tile), hp: q(".hp"), hv: q(".hp .v"), hs: q(".hp .sh"), ht: q(".hp b"), hr: q(".hp small"), sv: q(".sta .v"), stt: q(".sta b"), sr: q(".sta small"), items: all(".fItem").map(tile), gold: q(".money b"), gk: q(".money kbd"), goal: q(".goal"), kda: q(".kda b"), lh: q(".kda small"), sweeps: [] });
+      Object.assign(this, { lv: q(".who .lv"), xp: q(".xp .v"), pic: q(".pic .fFace"), st: all(".stats b"), ab: all(".fAb:not(.deed)").map(tile), deed: all(".deed").map(tile), hp: q(".hp"), hv: q(".hp .v"), hs: q(".hp .sh"), ht: q(".hp b"), hr: q(".hp small"), sv: q(".sta .v"), stt: q(".sta b"), sr: q(".sta small"), items: all(".bag .fItem").map(tile), finds: all(".finds .fItem"), gold: q(".money b"), gk: q(".money kbd"), goal: q(".goal"), kda: q(".kda b"), lh: q(".kda small"), sweeps: [] });
     },
     draw(S, at) {
       const { h, w } = S, H = h.S, now = w.time, max = h.lvl >= FR.MAXLEVEL, a0 = FR.XP[h.lvl - 1], a1 = FR.XP[h.lvl]; this.sweeps.length = 0; K.on(me, "dead", !!h.dead);
@@ -62675,6 +62766,7 @@ class MvEars {
       const D = [[0, 0], [h.bandageReady, 60], [h.dodgeReady, 12 * (1 - H.cdr / 200)], [h.rallyReady, 40], [h.recallAt || 0, 6]], lit = [h.target > 0, h.st.some((s) => s.id === "bandage"), false, h.rallyReady - now > 15, h.recallAt > 0]; D.forEach(([ready, span], i) => { const t = this.deed[i], left = ready - now; K.txt(t.key, K.key(DEEDS[i][0])), K.on(t.e, "wait", i !== 4 && left > 0), K.on(t.e, "lit", !!lit[i]), K.on(t.e, "press", aim[DEEDS[i][0]] === "press"); K.txt(t.cd, left > 0 ? K.secs(left) : ""), left > 0 ? this.sweeps.push([t.sweep, ready, span]) : K.sty(t.sweep, "--p", "0%"); });
       this.mode ||= me.querySelector(".word"), K.txt(this.mode, FR.hands?.WHOM?.[FR.hands.opt.whom]?.[0] || ""); const need = !h.dead && h.hp < H.hp * 0.5 && now >= h.bandageReady; K.on(this.deed[1].e, "need", need); if (need && now - h.lastHurt < 6 && at > (this.told || 0)) this.told = at + 25000, K.hint?.(`${K.key("bandage")} bandages you`, "tip");  
       h.items.forEach((it, i) => { const t = this.items[i], left = it ? it.ready - now : 0; K.htm(t.ic, it ? FR.itemIcon(it.def.id, 44) : ""), K.on(t.e, "empty", !it), K.on(t.e, "act", !!it?.def.use), K.on(t.e, "wait", left > 0.05), K.on(t.e, "aim", aim[4 + i] === "aim"), K.txt(t.key, it?.def.use ? K.key("item" + i) : ""), K.txt(t.n, it && it.def.drink ? String(it.n || 1) : ""), K.txt(t.cd, left > 0.05 ? K.secs(left) : ""); left > 0.05 ? this.sweeps.push([t.sweep, it.ready, it.def.cd || left]) : K.sty(t.sweep, "--p", "0%"); K.on(t.e, "tier", !!it && it.def.price >= 1500); });
+      h.finds.forEach((f, i) => { const e = this.finds[i]; K.htm(e, f ? FR.itemIcon(f.def.id, 30) : ""), K.on(e, "empty", !f); });
       { const e = this.men ||= me.querySelector(".guards"), l = h.lvl >= FR.GUARDLEVEL ? w.guards(h) : []; K.htm(e, l.map((u) => `<i>${FR.itemIcon(u.kind, 26)}<s><b></b></s></i>`).join("")); l.forEach((u, i) => K.sty(e.children[i].querySelector("b"), "transform", `scaleX(${clamp(u.hp / u.S.hp, 0, 1).toFixed(2)})`)); }  
       K.txt(this.gold, String(Math.floor(h.gold))), K.txt(this.gk, K.key("shop")), K.txt(this.kda, `${h.kills} / ${h.deaths} / ${h.assists}`), K.txt(this.lh, `${h.lasthits} last hits`); K.goal?.(this.goal, S);
     } });
@@ -62729,6 +62821,7 @@ class MvEars {
   K.listen("slain", (e) => ((K.state.down ||= {})[e.pit === "king" ? "king" : "captain"] = true, 0) || hud.say(e.pit === "king" ? "The Bandit King is slain" : "The Reaver Captain is slain", tone(ours(e.team)), 4, e.pit === "king" ? `His men march for ${S.v.all || !S.h ? (e.team ? "the East" : "the West") : ours(e.team) ? "us" : "the enemy"}` : `A war trophy for ${S.v.all || !S.h ? (e.team ? "the East" : "the West") : ours(e.team) ? "us" : "the enemy"}`));
   K.listen("wave", (e) => e.n === 1 && hud.say("The men march out", "gold", 2.6));
   K.listen("relicUp", (e) => e.key === "relicN" && hud.note("Relics lie at the two fords", "gem"));
+  K.listen("find", (e) => { const h = who(e.id), d = FR.finds[e.what]; if (!h || !ours(h.team) && !S.v.all) return; hud.note(e.sold ? `${nm(h)} sells a find: ${d.name}, ${e.sold} gold` : `${nm(h)} finds ${d.name}`, "gem", h === S.h ? "good" : ""); if (h === S.h && !e.sold) FR.sound?.ui?.("learn"); });
   K.listen("relic", (e) => { const h = who(e.id); if (h && (ours(h.team) || S.v.all || S.v.shows(h))) hud.note(`${nm(h)} takes the ${e.what === "bounty" ? "bounty" : FR.BOONS[e.what].name}`, "gem"); });
   K.listen("watch", (e) => hud.note(`${side(e.team)} ${S.v.all || !S.h ? "holds" : "hold"} a watch on the river side`, "eye", tone(ours(e.team))));
    
@@ -62818,6 +62911,7 @@ class MvEars {
 .gauge { flex: none; position: relative; border-radius: 4px; overflow: hidden; background: #0a1216; border: 1px solid #ffffff1c; } .gauge i { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .12s linear; } .gauge b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12.5px; text-shadow: 0 1px 2px #000, 0 0 3px #000a; } .gauge small { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #f2f6ec; text-shadow: 0 1px 2px #000; }
 .gauge.hp { height: 20px; } .gauge.hp .v { background: var(--hp); } .gauge.hp .sh { background: #e6e2d2; } .gauge.hp.low .v { background: linear-gradient(#f0a184, #bf4d3c); } .gauge.sta { height: 15px; } .gauge.sta .v { background: var(--sta); } .gauge.sta b { font-size: 11px; } .gauge.sta small { font-size: 10px; }
 #fMe .bag { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 1fr); gap: 6px; } .fItem { border-radius: 6px; border: 1px solid #93a19a55; background: linear-gradient(155deg, #34454c, #1a262c 70%); color: #e7dcc0; overflow: hidden; } .fItem.tier { border-color: #d6ab5d99; color: #ffdf9f; } .fItem.empty { background: #0c1519a0; border-color: #93a19a33; } .fItem:not(.act) { cursor: help; } .fItem.empty { cursor: pointer; } .fItem.wait .ic { opacity: .4; } .fItem .n { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 700; } .fItem .ic { display: flex; }
+#fMe .finds { display: grid; grid-template-rows: repeat(2, 34px); gap: 6px; width: 34px; align-content: center; } #fMe .finds .fItem { border-style: dashed; } #fMe .finds .fItem:not(.empty) { border-style: solid; border-color: #d1c2a299; }
 #fMe .guards { position: absolute; right: 8px; bottom: calc(100% + 6px); display: flex; gap: 4px; } #fMe .guards i { display: block; } #fMe .guards s { display: block; height: 4px; margin-top: 2px; background: #0a1216; border-radius: 1px; overflow: hidden; } #fMe .guards b { display: block; height: 100%; background: #79c887; transform-origin: 0 0; }
 #fMe .purse { display: flex; flex-direction: column; gap: 6px; width: 116px; } #fMe .money { height: 34px; border-radius: 6px; border: 1px solid #dcc28c77; background: linear-gradient(155deg, #57482a, #2b261d); color: #ffdc94; font-size: 17px; gap: 7px; } #fMe .money kbd { margin-left: 2px; }
 #fMe .goal { flex: 1; border-radius: 6px; border: 1px solid #93a19a55; background: #141f24; overflow: hidden; font-size: 11.5px; justify-content: flex-start; padding: 0 6px; gap: 6px; text-align: left; line-height: 1.25; } #fMe .goal .ic { display: flex; color: var(--gold); z-index: 1; } #fMe .goal .nm { z-index: 1; min-width: 0; line-height: 1.12; white-space: normal; } #fMe .goal .nm small { display: block; font-size: 11px; line-height: 1.2; margin-top: 1px; } #fMe .goal kbd { position: absolute; right: 2px; bottom: 2px; z-index: 1; } #fMe .goal:not(.can) kbd { display: none; } #fMe .goal .fill { position: absolute; inset: 0; transform-origin: 0 0; background: #d3b67b26; } #fMe .goal.can { border-color: #92e0bc; background: #1d3a34; } 
@@ -62829,7 +62923,7 @@ class MvEars {
 #fFeed { right: 14px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; } #fFeed > div { display: flex; align-items: center; gap: 7px; background: #0d161bc7; border-radius: 6px; padding: 4px 9px; transition: opacity .45s; animation: arrive .16s ease-out; font-size: 12.5px; color: #cfd6cd; } #fFeed .out { opacity: 0; } #fFeed .kill { padding: 3px; font-size: 13px; } #fFeed .kill .fFace { width: 27px; height: 27px; border-radius: 4px; border: 1px solid var(--team); } #fFeed .kill .fFace .icon { width: 16px; } #fFeed .how { color: var(--gold); display: flex; } #fFeed .mine { box-shadow: 0 0 0 1px #e8c080aa; } #fFeed .note .icon { color: var(--gold); } #fFeed .note.good .icon { color: var(--mint); } #fFeed .note.bad .icon { color: var(--red); }
 
 #fr.low #fMe .stats, #fr.low #fMe .purse .kda, #fr.low #fMe .purse .goal, #fr.low #fTop .roads { display: none; }
-#fr.low #fMe { height: 112px; padding: 8px 11px; opacity: .94; } #fr.low #fMe .who, #fr.low #fMe .pic { width: 88px; } #fr.low #fMe .pic { height: 88px; } #fr.low #fMe .core { width: 470px; } #fr.low .fAb { width: 54px; } #fr.low .fAb .box { width: 54px; height: 54px; } #fr.low .fAb.deed, #fr.low .fAb.deed .box { width: 39px; height: 42px; } #fr.low #fMe .purse { width: 96px; justify-content: center; } #fr.low #fMe .bag { grid-template-columns: repeat(3, 42px); } #fr.low .gauge.hp { height: 16px; } #fr.low .gauge.sta { height: 12px; }
+#fr.low #fMe { height: 112px; padding: 8px 11px; opacity: .94; } #fr.low #fMe .who, #fr.low #fMe .pic { width: 88px; } #fr.low #fMe .pic { height: 88px; } #fr.low #fMe .core { width: 470px; } #fr.low .fAb { width: 54px; } #fr.low .fAb .box { width: 54px; height: 54px; } #fr.low .fAb.deed, #fr.low .fAb.deed .box { width: 39px; height: 42px; } #fr.low #fMe .purse { width: 96px; justify-content: center; } #fr.low #fMe .bag { grid-template-columns: repeat(3, 42px); } #fr.low #fMe .finds { grid-template-rows: repeat(2, 30px); width: 30px; } #fr.low .gauge.hp { height: 16px; } #fr.low .gauge.sta { height: 12px; }
 #fr.watch #fTop .ult { opacity: .9; }
 #fr.narrow #fMe { left: auto; right: 10px; transform: none; gap: 8px; } #fr.narrow #fMe .stats { display: none; } #fr.narrow.low #fMe { right: 10px; } #fr.narrow #fMe .purse { width: 104px; }
 #fr.boss #fSay { top: 166px; } #fr.low.boss #fSay { top: 214px; }
@@ -63256,7 +63350,7 @@ class MvEars {
 
    
   let sheet = null;
-  const things = (h, k) => { const l = (k.items || []).map((i) => i && (i.def || FR.items[i])).filter(Boolean); return [0, 1, 2, 3, 4, 5].map((i) => l[i] ? `<span data-t="item:${l[i].id}" class="${l[i].price >= 1500 ? "tier" : ""}">${FR.itemIcon(l[i].id, 24)}</span>` : "<span></span>").join(""); };
+  const things = (h, k) => { const l = (k.items || []).map((i) => i && (i.def || FR.items[i])).filter(Boolean); return [0, 1, 2, 3, 4, 5].map((i) => l[i] ? `<span data-t="item:${l[i].id}" class="${l[i].price >= 1500 ? "tier" : ""}">${FR.itemIcon(l[i].id, 24)}</span>` : "<span></span>").join("") + (k.finds || []).map((f) => f ? `<span data-t="trinket:${f.def.id}" class="find">${FR.itemIcon(f.def.id, 18)}</span>` : "").join(""); };
   const rows = (t) => S.w.heroes.filter((h) => h.team === t).map((h) => { const k = K.know(h), own = S.v.all || t === S.me, now = S.w.time; return `<tr class="${h === S.h ? "me" : ""} ${k.dead ? "gone" : ""}"><td class="f">${K.face(h.def, t)}</td><td class="nm"><b>${K.short(h.def)}</b><small>${FR.role(h.def.role)}</small></td><td class="lv">${k.lvl}</td><td class="kda">${k.kills} / ${k.deaths} / ${k.assists}</td><td>${own ? h.lasthits : ""}</td><td class="g">${own ? Math.floor(h.gold) : ""}</td><td class="it">${things(h, k)}</td><td class="up">${k.dead ? Math.max(1, Math.ceil(k.back - now)) + " s" : own && h.abil[3].lvl ? now >= h.abil[3].ready ? `<i class="on"></i>` : Math.ceil(h.abil[3].ready - now) + " s" : ""}</td></tr>`; }).join("");
   K.panel({ id: "score", every: 0.25, make(root, s) { S = s, sheet = null; }, draw(s) { if (!sheet) return; for (const t of [0, 1]) { const T = s.w.teams[t], own = s.v.all || t === s.me; K.htm(sheet.children[t], `<div class="side t${t}"><h3>${t ? "East" : "West"}<b>${T.kills}</b></h3><span>${T.towers} buildings taken</span><span>${T.trophies} of 4 trophies</span><span class="ups">${Object.keys(FR.CHEST).map((u) => `<i class="${T.up[u] ? "on" : ""}" data-t="say:${FR.CHEST[u].name}, level ${T.up[u]}">${FR.icon(FR.CHEST[u].icon, 15)}${T.up[u]}</i>`).join("")}</span></div><table><tr><th></th><th></th><th>Level</th><th>K / D / A</th><th>${own ? "Last hits" : ""}</th><th>${own ? "Gold" : ""}</th><th class="it">${own ? "Goods" : "Goods as last seen"}</th><th>${own ? "Ultimate" : ""}</th></tr>${rows(t)}</table>`); } }, drop() { sheet = null; } });
   hud.score = (on) => { S = K.state; if (!S || !!sheet === !!on) return; if (!on) { sheet.remove(), sheet = null; return; } sheet = K.el(`<div id="fScore" class="panel"><div></div><div></div></div>`), K.root.append(sheet), K.panels.find((p) => p.id === "score").draw(S); };
@@ -63271,7 +63365,7 @@ class MvEars {
 #fStats { left: 50%; bottom: 188px; margin-left: -468px; width: 292px; padding: 11px 15px 12px; z-index: 24; } #fStats .rows { margin-top: 5px; font-size: 12.5px; } #fStats .rows div { display: flex; justify-content: space-between; padding: 1.5px 0; color: #b9c4bd; } #fStats .rows div b { color: #fff3d4; font-weight: 600; } #fStats .rows small { margin-left: 7px; } #fStats p { font-size: 12px; color: #cfd6cd; margin-top: 5px; } #fStats p small { display: block; margin: 0; color: var(--gold); }
 #fDeath { left: 50%; bottom: 200px; transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px 22px; padding: 12px 20px; min-width: 640px; } #fDeath .why { grid-column: 1 / -1; border-top: 1px solid #d3b67b33; padding-top: 8px; font-size: 13.5px; color: #ffe2ac; text-align: center; } #fDeath .who { display: flex; gap: 12px; align-items: center; } #fDeath .who .fFace { width: 62px; height: 62px; border-radius: 7px; border: 1px solid var(--team, #888); --dye: #333; } #fDeath h3 { white-space: nowrap; } #fDeath .list { flex: 1; font-size: 12.5px; display: grid; gap: 3px; min-width: 270px; } #fDeath .list div { display: grid; grid-template-columns: 1fr 74px 34px; align-items: center; gap: 9px; color: #cfd6cd; } #fDeath .list i { height: 5px; background: #0a1216; border-radius: 2px; display: block; } #fDeath .list i i { background: var(--team); } #fDeath .list em { text-align: right; } #fDeath .wait { text-align: center; } #fDeath .wait b { display: block; font: 600 38px/1.05 var(--serif); color: #ffe6b0; } #fDeath .wait small { display: block; white-space: nowrap; }
 #fScore { left: 50%; top: 118px; transform: translateX(-50%); padding: 14px 20px 15px; display: grid; gap: 15px; width: 860px; z-index: 28; background: linear-gradient(123deg, #1b2a30f7, #10191ef9); } #fScore .side { display: flex; align-items: center; gap: 24px; color: #b9c4bd; font-size: 12.5px; } #fScore .side h3 { width: 128px; display: flex; gap: 14px; color: color-mix(in srgb, var(--team) 65%, #fff); font-size: 19px; } #fScore .ups { margin-left: auto; display: flex; gap: 13px; } #fScore .ups i { display: flex; gap: 4px; align-items: center; font-style: normal; opacity: .5; } #fScore .ups .on { opacity: 1; color: #ffdf9f; }
-#fScore table { width: 100%; border-spacing: 0 3px; font-size: 13.5px; } #fScore th { font-size: 11px; font-weight: 550; color: #8f9d9a; } #fScore td { background: #0b1418a8; text-align: center; height: 37px; padding: 0 6px; } #fScore .f { width: 38px; padding: 0; } #fScore .f .fFace { width: 37px; height: 37px; border-left: 3px solid var(--team); } #fScore .f .fFace .icon { width: 20px; } #fScore .nm { text-align: left; width: 150px; } #fScore .nm small { margin-left: 8px; } #fScore .lv, #fScore .kda { font-weight: 600; } #fScore .g { color: #ffdc94; } #fScore .it { width: 206px; } #fScore .it span { display: inline-flex; width: 29px; height: 29px; margin: 0 1.5px; align-items: center; justify-content: center; vertical-align: middle; border-radius: 4px; background: #ffffff0b; color: #d9cfb4; } #fScore .it .tier { color: #ffdf9f; background: #cfac6322; } #fScore .me td { background: #4a3d24a8; } #fScore .gone td { opacity: .55; } #fScore .up { width: 58px; font-size: 12px; color: #b9c4bd; } #fScore .up .on { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ffe08c; }
+#fScore table { width: 100%; border-spacing: 0 3px; font-size: 13.5px; } #fScore th { font-size: 11px; font-weight: 550; color: #8f9d9a; } #fScore td { background: #0b1418a8; text-align: center; height: 37px; padding: 0 6px; } #fScore .f { width: 38px; padding: 0; } #fScore .f .fFace { width: 37px; height: 37px; border-left: 3px solid var(--team); } #fScore .f .fFace .icon { width: 20px; } #fScore .nm { text-align: left; width: 150px; } #fScore .nm small { margin-left: 8px; } #fScore .lv, #fScore .kda { font-weight: 600; } #fScore .g { color: #ffdc94; } #fScore .it { width: 240px; white-space: nowrap; text-align: left; } #fScore .it span { display: inline-flex; width: 29px; height: 29px; margin: 0 1.5px; align-items: center; justify-content: center; vertical-align: middle; border-radius: 4px; background: #ffffff0b; color: #d9cfb4; } #fScore .it .find { width: 20px; height: 20px; margin: 0 1px; } #fScore .it .tier { color: #ffdf9f; background: #cfac6322; } #fScore .me td { background: #4a3d24a8; } #fScore .gone td { opacity: .55; } #fScore .up { width: 58px; font-size: 12px; color: #b9c4bd; } #fScore .up .on { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ffe08c; }
 #fr.fallen #fTalent, #fr.low.fallen #fTalent { left: 50%; right: auto; bottom: 396px; transform: translateX(-50%); text-align: center; } #fr.fallen #fTalent .two { flex-direction: row; }
 #fr.narrow #fOver { left: auto; right: 10px; width: 660px; transform: none; } #fr.narrow #fStats { left: auto; margin: 0; right: 320px; } #fr.narrow #fScore { width: 820px; }
 #fr.low #fOver { bottom: 130px; width: 830px; } #fr:has(#fMe .plus:not([hidden])) #fOver { bottom: 188px; } #fr.low:has(#fMe .plus:not([hidden])) #fOver { bottom: 158px; } #fr.low #fTalent { left: calc(50% + 432px); right: auto; bottom: 10px; } #fr.narrow #fTalent, #fr.low.narrow #fTalent { left: auto; right: 10px; bottom: 300px; } #fr.low.narrow #fTalent { bottom: 170px; } #fr.low #fSay { top: 182px; }
@@ -63284,15 +63378,15 @@ class MvEars {
  
 (() => {
   const { clamp } = FR, hud = FR.hud, K = hud.kit, I = FR.items;
-  const MOD = { hp: "health", stam: "stamina", hpr: "health every 5 s", stamr: "stamina every 5 s", dmg: "damage", craft: "craft", armour: "armour", ward: "ward", aspd: "% striking speed", speed: "speed", speedp: "% speed", crit: "% critical chance", critd: "% critical harm", steal: "% health from blows", vamp: "% health from abilities", cdr: "% shorter cooldowns", pen: "armour ignored", wpen: "ward ignored", penp: "% armour ignored", wpenp: "% ward ignored", tenacity: "% shorter stuns", healp: "% more healing", siegep: "% harm to buildings", cleave: "% to those beside", thorns: "harm to strikers", craftp: "% craft", dmgp: "% damage", outp: "% harm", sight: "sight" };
+  const MOD = { hp: "health", stam: "stamina", hpr: "health every 5 s", stamr: "stamina every 5 s", dmg: "damage", craft: "craft", armour: "armour", ward: "ward", aspd: "% striking speed", speed: "speed", speedp: "% speed", crit: "% critical chance", critd: "% critical harm", steal: "% health from blows", vamp: "% health from abilities", cdr: "% shorter cooldowns", pen: "armour ignored", wpen: "ward ignored", penp: "% armour ignored", wpenp: "% ward ignored", tenacity: "% shorter stuns", healp: "% more healing", siegep: "% harm to buildings", cleave: "% to those beside", thorns: "harm to strikers", craftp: "% craft", dmgp: "% damage", outp: "% harm", sight: "sight", range: "reach" };
    
   const LINE = { hp: (v) => Math.round(v), dmg: (v) => Math.round(v), craft: (v) => Math.round(v), stam: (v) => Math.round(v), speed: (v) => v.toFixed(1), crit: (v) => Math.round(v) + " %" };
   const gain = (h, d) => { const own = h.items.map((i) => i?.def.id), used = K.state.w.price(h, d.id).used || [], less = {}; for (const i of used) for (const [k, v] of Object.entries(h.items[i]?.def.mods || {})) less[k] = (less[k] || 0) + v; const l = []; for (const [k, v] of Object.entries(d.mods || {})) { const now = h.S[k] || 0, then = now + v - (less[k] || 0); if (k === "armour" || k === "ward") l.push(`${k === "armour" ? "Steel" : "Craft"} harms you ${Math.round((1 - FR.reduce(then) / FR.reduce(now)) * 100)} % less`); else if (LINE[k] && then > now) l.push(`${{ hp: "Health", dmg: "Damage", craft: "Craft", stam: "Stamina", speed: "Speed", crit: "Critical" }[k]} ${LINE[k](now)} to ${LINE[k](then)}`); } return l.join(". "); };
   K.gain = gain; const GROUP = { start: "To begin with", part: "A part for greater things" };
   const mods = K.mods = (m) => Object.entries(m || {}).map(([k, v]) => { const n = MOD[k] || k; return `<div><b>+${v}${n[0] === "%" ? " %" : ""}</b> ${n.replace(/^% /, "")}</div>`; }).join("");
-  const TABS = [["Weapons", ["blade", "bow"]], ["Craft", ["craft"]], ["Armour", ["armour", "ward"]], ["Command", ["help", "siege"]], ["Boots", ["boots"]], ["Parts", ["part"]], ["Field", ["start", "drink"]], ["Guards", []]], G = FR.GUARDS, HIRE = TABS.length - 1;
+  const TABS = [["Weapons", ["gun", "blade", "bow"]], ["Craft", ["craft"]], ["Armour", ["armour", "ward"]], ["Command", ["help", "siege"]], ["Boots", ["boots"]], ["Parts", ["part"]], ["Field", ["start", "drink"]], ["Guards", []]], G = FR.GUARDS, HIRE = TABS.length - 1;
    
-  const taste = (h) => h.S.range > 3 ? ["shieldman", "shieldman", "lancer", "bolter"] : ["bolter", "lancer", "shieldman", "bolter"];
+  const taste = (h) => h.def.base.range > 3 ? ["shieldman", "musketeer", "lancer", "musketeer"] : ["musketeer", "lancer", "shieldman", "bolter"];
   const hireNext = (S) => { const h = S.h, n = S.w.guards(h).length; return h.lvl >= FR.GUARDLEVEL && n < FR.GUARDMOST ? G[taste(h)[n]] : null; };
   const hire = (id) => { const S = K.state, why = S.w.guardWhy(S.h, id); if (why) return K.hint?.(why), false; return K.order({ t: "guard", id }); };
   K.tips.guard = (id) => { const S = K.state, d = G[id], q = d.S(S.h.lvl); return `<div class="tipHead">${FR.itemIcon(id, 48)}<h3>${d.name}<em>${d.price}</em></h3></div><div class="nums plain"><div><b>${q.hp}</b> health</div><div><b>${Math.round(q.dmg)}</b> damage</div></div><p>${d.text}</p><p class="sub">Stays with you until he falls and grows with your level. At most ${FR.GUARDMOST} at a time, from level ${FR.GUARDLEVEL}.</p>`; };
@@ -63302,7 +63396,12 @@ class MvEars {
   const starter = (h) => Object.values(I).find((d) => d.group === "start" && d.ai?.good?.includes(h.def.role)) || I.militiablade;
   const has = (h, id) => h.items.some((i) => i && i.def.id === id), rises = (id, to) => (I[to].from || []).some((f) => f === id || rises(id, f));
   const path = (S) => S.path ||= [starter(S.h).id, ...(S.h.def.build || []).filter((i) => I[i])];
-  K.goalOf = (S) => { const h = S.h; if (S.goal && has(h, S.goal)) S.goal = null; if (S.goal) return S.goal; const p = path(S); if (S.w.time < 90 && h.items.every((i) => !i) && h.earned < 300) return p[0]; return p.slice(1).find((i) => !has(h, i) && !h.items.some((q) => q && rises(i, q.def.id))) || null; };
+  K.goalOf = (S) => { const h = S.h; if (S.goal && has(h, S.goal)) S.goal = null; if (S.goal) return S.goal; const p = path(S); if (S.w.time < 90 && h.items.every((i) => !i) && h.earned < 300) return p[0]; return p.slice(1).find((i) => !has(h, i) && !h.items.some((q) => q && rises(i, q.def.id))) || dear(S); };
+   
+  const DEAR = 3000, dear = (S) => {
+    const h = S.h; if (h.lvl >= FR.GUARDLEVEL && S.w.guards(h).length < 2) return null; const foes = S.w.heroes.filter((q) => q.team !== h.team), horse = foes.filter((q) => q.horse).length, tanks = foes.filter((q) => q.def.role === "Tank").length, held = foes.filter((q) => q.def.role === "Starter").length;
+    let best = null, m = 0; for (const d of Object.values(I)) { if (d.price <= DEAR || has(h, d.id)) continue; const good = d.ai.good || [], a = d.ai.against || []; let v = good[0] === h.def.role ? 2.2 : good.includes(h.def.role) ? 2 : good.includes(h.def.second) ? 1 : 0; if (!v) continue; if (a.includes("horse")) v += horse * 0.7; if (a.includes("tanks")) v += tanks * 0.4; if (a.includes("stun")) v += held * 0.4; if (v > m) m = v, best = d.id; } return best && h.items.some((i) => !i || !i.def.boots && i.def.price <= DEAR) ? best : null;
+  };
   const missing = (h, id) => { const own = h.items.map((i) => i?.def.id), out = [], walk = (d) => { for (const f of d.from || []) { const at = own.indexOf(f); if (at >= 0) own[at] = null; else out.push(f), walk(I[f]); } }; walk(I[id]); return out; };
   const room = (h, p, id) => p.used.length > 0 || h.items.includes(null) || I[id].drink && h.items.some((i) => i && i.def.id === id && i.n < (I[id].stack || 3));
   const shod = (h, p, id) => !I[id].boots || !h.items.some((it, i) => it?.def.boots && !p.used.includes(i));  
@@ -63310,17 +63409,17 @@ class MvEars {
   const back = (it) => Math.round(it.def.price * (it.n || 1) * 0.6);
   const spare = (S, id, p) => {
     const h = S.h, take = (i) => ({ at: i, id: h.items[i].def.id, back: back(h.items[i]) }); if (!shod(h, p, id)) return take(h.items.findIndex((it, i) => it?.def.boots && !p.used.includes(i))); if (room(h, p, id)) return null;
-    const list = [...path(S).slice(1), S.goal, id].filter(Boolean); let at = -1, m = 1e9; h.items.forEach((it, i) => { if (!it || p.used.includes(i)) return; const q = it.def.id; if (list.some((g) => g === q || !has(h, g) && rises(q, g))) return; const v = it.def.group === "start" ? 0 : it.def.drink && h.lvl < 12 ? 5000 + it.def.price : it.def.price; if (v < m) m = v, at = i; }); return at < 0 ? undefined : take(at);
+    const list = [...path(S).slice(1), S.goal, id].filter(Boolean); let at = -1, m = 1e9; h.items.forEach((it, i) => { if (!it || p.used.includes(i) || it.def.price > DEAR) return; const q = it.def.id; if (list.some((g) => g === q || !has(h, g) && rises(q, g))) return; const v = it.def.group === "start" ? 0 : it.def.drink && h.lvl < 12 ? 5000 + it.def.price : it.def.price; if (v < m) m = v, at = i; }); if (at < 0 && I[id].price > DEAR) h.items.forEach((it, i) => { if (it && !it.def.boots && it.def.price <= DEAR && !p.used.includes(i) && it.def.price < m) m = it.def.price, at = i; }); return at < 0 ? undefined : take(at);
   };
    
   const step = (S, id) => { const h = S.h, p = S.w.price(h, id), sell = spare(S, id, p); return { id, cost: p.cost, sell, full: sell === undefined, can: sell !== undefined && h.gold + (sell?.back || 0) >= p.cost }; };
   K.next = (S, goal = K.goalOf(S)) => {
-    const h = S.h; if (!goal) return null; const whole = step(S, goal), done = (q) => (q.whole = whole.cost, q); if (whole.can) return done(whole);
+    const h = S.h; if (!goal) return null; const whole = step(S, goal), done = (q) => (q.whole = whole.cost, q); if (whole.can || I[goal].price > DEAR && whole.sell) return done(whole);  
     let best = null, least = null, tight = false;
     for (const id of new Set(missing(h, goal))) { if (has(h, id)) continue; const q = step(S, id); if (q.full) { tight = true; continue; } if (q.can && (!best || q.cost > best.cost)) best = q; if (!least || q.cost < least.cost) least = q; }  
     return done(best || (least && (!tight || h.gold < whole.cost) ? least : { ...whole, full: whole.full && h.gold >= whole.cost }));
   };
-  const buy = (id, sell) => { if (G[id]) return hire(id); const S = K.state, h = S.h, q = step(S, id); if (q.full) K.hint?.("Bag full. Everything in it is on your list"); else if (!q.can) K.hint?.(`${Math.ceil(q.cost - h.gold - (q.sell?.back || 0))} gold short`); else if (q.sell && !K.order({ t: "sell", at: q.sell.at })) return false; else if (q.sell) K.hint?.(`${I[q.sell.id].name} sold for ${q.sell.back}`); return K.order({ t: "buy", item: id }); };
+  const buy = (id, sell) => { if (G[id]) return hire(id); const S = K.state, h = S.h, q = step(S, id); if (q.full) K.hint?.("Bag full. Everything in it is on your list"); else if (!q.can) K.hint?.(`${Math.ceil(q.cost - h.gold - (q.sell?.back || 0))} gold short`); else if (q.sell && !K.order({ t: "sell", at: q.sell.at })) return false; if (!q.full && q.can && q.sell && I[id].price > DEAR) S.path = path(S).filter((i) => i !== q.sell.id); if (q.full || !q.can); else if (q.sell) K.hint?.(`${I[q.sell.id].name} sold for ${q.sell.back}`); return K.order({ t: "buy", item: id }); };
   hud.quick = () => { const S = K.state; if (!S?.h) return; const n = K.next(S); if (!n) { const g = hireNext(S); return g ? hire(g.id) : K.hint?.(S.h.lvl < FR.GUARDLEVEL ? `Everything on your list is bought. Guards for hire from level ${FR.GUARDLEVEL}` : "Everything on your list is bought"); } buy(n.id); };
   K.acts.quick = () => hud.quick(), K.acts.quickRight = () => { const g = K.goalOf(K.state); g || (tab = HIRE), hud.shop(true, g || hireNext(K.state)?.id); }, K.acts.shop = () => hud.shop();
   K.goal = (e, S) => { const n = K.next(S), g = K.goalOf(S), [ic, nm, key, fill] = e.children; K.txt(key, K.key("quick")); if (!n && hireNext(S)) { const d = hireNext(S), ok = S.h.gold >= d.price; K.htm(ic, FR.itemIcon(d.id, 32)), K.htm(nm, `${d.name}<small>${ok ? `Hire: ${d.price}` : `${Math.ceil(d.price - S.h.gold)} to go`}</small>`), K.on(e, "can", ok), K.on(e, "swap", false), K.sty(fill, "transform", `scaleX(${clamp(S.h.gold / d.price, 0, 1).toFixed(2)})`); return; } if (!n) { K.htm(ic, ""), K.htm(nm, "Nothing more to buy"), K.on(e, "can", false), K.sty(fill, "transform", "scaleX(0)"); return; } K.htm(ic, FR.itemIcon(n.id, 32)), K.htm(nm, `${I[n.id].name}<small>${n.full ? "Bag full" : n.can ? `Buy: ${n.cost}${n.sell ? `</small><small class="out">sells ${I[n.sell.id].name}` : ""}` : `${Math.max(1, Math.ceil(n.cost - S.h.gold - (n.sell?.back || 0)))} to go`}</small>`), K.on(e, "can", n.can), K.on(e, "swap", n.can && !!n.sell), K.sty(fill, "transform", `scaleX(${n.can ? 1 : clamp(S.h.gold / n.cost, 0, 1).toFixed(2)})`); };
@@ -63332,6 +63431,9 @@ class MvEars {
   const about = (d, it, S) => `<div class="tipHead">${FR.itemIcon(d.id, 48)}<h3>${d.name}<em>${d.price}</em></h3></div><div class="nums plain">${mods(d.mods)}</div>${d.text ? `<p>${d.text}</p>` : ""}${d.cd && d.use ? `<div class="nums"><div>${FR.icon("hourglass", 13)} <span class="now">${d.cd}</span> s</div>${d.range ? `<div>${FR.icon("move-right", 13)} ${d.range} tiles</div>` : ""}</div>` : ""}${it && it.ready > S.w.time ? `<p class="need">Ready in ${Math.ceil(it.ready - S.w.time)} s</p>` : ""}`;
   K.tips.slot = (i) => { const S = K.state, it = S.h.items[+i]; return it ? about(it.def, it, S) + `<p class="sub">${it.def.use ? `Use with ${K.key("item" + i)}. ` : "Works by itself. "}Right click to sell for ${Math.round(it.def.price * (it.n || 1) * 0.6)}.</p>` : `<h3>Free slot</h3><p>Click to open the shop.</p>`; };
   K.tips.item = (id) => { const S = K.state, d = I[id], c = price(S, d); return about(d, null, S) + `${S.h && !has(S.h, id) && gain(S.h, d) ? `<p class="you">For you: ${gain(S.h, d)}</p>` : ""}<p class="${S.h && S.h.gold < c && !has(S.h, id) ? "need" : "sub"}">${S.h && has(S.h, id) ? "You have it. " : ""}${c < d.price ? `Still to pay: ${c}. ` : ""}Right click buys.</p>`; };
+  K.tips.find = (i) => { const f = K.state.h.finds[+i], d = f?.def; return d ? `<div class="tipHead">${FR.itemIcon(d.id, 48)}<h3>${d.name}</h3></div><div class="nums plain">${mods(d.mods)}</div>${d.text ? `<p>${d.text}</p>` : ""}<p class="sub">Found with bandits. There is only one in the whole match. Right click throws it away.</p>` : `<h3>Free place for a find</h3><p>Clear a camp of bandits: with a chance of ${Math.round(FR.FINDCHANCE * 100)} % you find something small that helps a little. The Reaver Captain and the Bandit King always leave something. Finds cannot be bought.</p>`; };
+  K.tips.trinket = (id) => { const d = FR.finds[id]; return `<div class="tipHead">${FR.itemIcon(id, 48)}<h3>${d.name}</h3></div><div class="nums plain">${mods(d.mods)}</div>${d.text ? `<p>${d.text}</p>` : ""}`; };
+  K.acts.find = () => {}, K.acts.findRight = (i) => { const f = K.state.h.finds[+i]; f && K.order({ t: "leave", at: +i }) && K.hint?.(`${f.def.name} thrown away`); };
   K.acts.itemRight = (i) => { const it = K.state.h.items[+i]; it && (hud.shop(true), pick(it.def.id, +i)); };
 
    
@@ -63679,6 +63781,7 @@ class MvEars {
   const shield = (p, m, q) => p.plate(m, q || [[5, 5], [16, 3], [27, 5], [27, 15], [23, 23], [16, 29.5], [9, 23], [5, 15]], { base: 0.55, dome: 0.32, bevel: 1.6 });
   const pole = (p, x0, y0, x1, y1, m = "wood") => p.rod(m, x0, y0, x1, y1, 1.35);
   const shirt = (p, m, o = {}) => p.plate(m, [[11, 4], [21, 4], [28, 8], [29.5, 17], [25, 18], [23.5, 14], [23.5, 28], [8.5, 28], [8.5, 14], [7, 18], [2.5, 17], [4, 8]], { base: 0.54, dome: 0.3, ...o }).plate("black", [[12.5, 3], [19.5, 3], [18, 6.5], [14, 6.5]], { base: 0.3 });
+  const gun = (p, x0, y0, x1, y1) => { const at = (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t], [a, b] = at(0.3), [c, d] = at(0.72), [e, f] = at(0.2); return p.rod("iron", a, b, x1, y1, 1.5, 1.3).rod("wood", a, b + 1, c, d + 1, 1.7).rod("wood", x0 + 1, y0 - 1, a, b, 3.2, 2).rod("brass", a - 1, b - 2.4, a + 2.4, b - 4.4, 1.2).bend("iron", e + 2, f + 2, a + 4, b + 6, a + 4, b + 1, 0.8); };
   const rings = (x, y) => ((x | 0) + (y | 0) * 2) % 4 < 2 ? 0.14 : -0.14;
 
   const DRAW = {
@@ -63759,12 +63862,49 @@ class MvEars {
   DRAW.shieldman = (p) => { p.blade("steel", 21, 20, 30, 2, 2.6, 2, { tip: 4 }).rod("gold", 18.6, 18.6, 25, 21.6, 1.2); shield(p, "blue", [[3, 9], [12, 7], [21, 9], [21, 18], [18, 25], [12, 30.5], [6, 25], [3, 18]]); p.rod("steel", 12, 8.6, 12, 28.6, 1.1).rod("steel", 4, 16, 20, 16, 1.1).ball("gold", 12, 16, 2.6); };
   DRAW.bolter = (p) => { p.bend("wood", 7, 3, 26, 8, 27, 28, 1.5, 1.5).line("bone", 3, 7, 3, 27, 28).rod("wood", 5, 27, 24, 8, 1).plate("steel", [[22, 6], [29, 3], [26, 10]], { bevel: 1 }).plate("red", [[4, 24], [8, 24], [5, 29], [2, 30]], { bevel: 1 }); };
   DRAW.lancer = (p) => { p.rod("wood", 4, 29, 25, 6, 1.4).plate("steel", [[22.4, 7], [30, 1], [27, 10]], { bevel: 1 }).plate("red", [[20, 11], [9, 8], [12, 13], [6, 16], [15.6, 16]], { bevel: 1 }); p.ring("iron", 22, 22, 5.6, 2, 315, 585).dots("black", 0, [[16, 22], [27, 22], [18, 18], [25, 18]]); };
+  DRAW.musketeer = (p) => { gun(p, 3, 29, 28, 5); p.plate("dark", [[3, 9], [9, 4], [16, 5], [21, 10], [15, 12], [8, 13]], { dome: 0.3 }).bend("red", 14, 5, 22, 0, 24, 6, 1.6, 1).rod("gold", 7, 10.6, 16, 9.6, 0.8).ball("iron", 26, 26, 2.4).ball("iron", 21, 28, 2.2); };
+   
+  DRAW.billhook = (p) => { pole(p, 6, 31, 17, 12); p.plate("steel", [[14, 14], [17, 3], [21, 1], [20, 7], [28, 6], [29.5, 11], [26, 9.6], [21, 12], [19, 16]], { base: 0.62, bevel: 1.4 }).blade("steel", 15, 10, 7, 8, 1.6, 0.8).rod("brass", 15, 16, 17.4, 11.6, 2); };
+  DRAW.pike = (p) => { pole(p, 2, 31, 21, 11); p.blade("steel", 20, 12, 31, 1, 3.4, 2.2, { tip: 7 }).rod("gold", 16.4, 11.6, 21.6, 16, 1.4).plate("red", [[18, 14], [23, 18], [22, 26], [18.6, 22], [15, 27], [14, 18]], { base: 0.5, dome: 0.3 }).ball("gold", 19.4, 13, 2); };
+  DRAW.giantsbane = (p) => { p.rod("dark", 4, 30, 23, 6, 1.9).rod("gold", 6, 27.4, 10, 22.4, 2.3); p.plate("steel", [[17, 9], [12, 1], [23, 1.6], [31, 9], [31, 20], [24, 14], [20, 14]], { base: 0.64, bevel: 2 }).plate("gold", [[18, 9], [21, 6], [25, 9.6], [22, 13]], { bevel: 0.9 }).ball("red", 21.4, 9.6, 1.8).line("steel", 5, 24, 3, 30, 9); };
+  DRAW.wolfpelt = (p) => { p.plate("cloth", [[5, 3], [10, 8], [22, 8], [27, 3], [28, 14], [30, 27], [24, 25], [21, 30], [16, 26], [11, 30], [8, 25], [2, 27], [4, 14]], { base: 0.62, dome: 0.4 }).plate("smoke", [[12, 13], [20, 13], [19, 21], [16, 24], [13, 21]], { base: 0.6 }).ball("black", 16, 22, 1.8, 1.4).dots("fire", 4, [[11, 13, 2, 2], [19, 13, 2, 2]]).plate("red", [[6, 5.6], [9, 9], [6.4, 11]], { bevel: 0.5 }).plate("red", [[26, 5.6], [23, 9], [25.6, 11]], { bevel: 0.5 }); };
+  DRAW.longgun = (p) => { gun(p, 1.5, 30, 31, 1.5); p.rod("brass", 14, 18.6, 16, 16.6, 2).rod("brass", 21, 11.8, 23, 9.8, 1.7).bend("hide", 6, 22, 16, 30, 24, 12, 1); };
+  DRAW.twinpistol = (p) => { p.bend("wood", 14, 18, 7, 18, 5, 29, 3, 3.4).ball("brass", 5, 28.6, 3).rod("wood", 11, 18, 21, 13.6, 2.8).rod("iron", 11, 13.6, 29, 5, 2).rod("steel", 13, 17, 30.4, 9, 2).dots("black", 0, [[28, 4, 2, 2], [29, 8, 2, 2]]).rod("brass", 18, 10, 20.6, 15.6, 1.2).bend("iron", 12, 21, 16, 26, 18, 18, 1).plate("iron", [[9, 14], [8, 8], [12, 10], [13, 14]]).ball("gold", 11, 16.6, 1.8); };
+  DRAW.cinnabar = (p) => { p.plate("gold", [[4, 25], [2, 9], [9, 16], [12, 5], [16, 14], [20, 5], [23, 16], [30, 9], [28, 25]], { base: 0.56, dome: 0.3 }).rod("gold", 4, 26, 28, 26, 2.2).ball("red", 16, 20, 3.4, 4).ball("red", 8, 21, 1.8).ball("red", 24, 21, 1.8).ball("red", 2.6, 8, 1.8).ball("red", 12, 4.4, 2).ball("red", 20, 4.4, 2).ball("red", 29.4, 8, 1.8).dots("red", 5, [[14, 17]]); };
+  DRAW.harness = (p) => { p.plate("steel", [[6, 9], [12, 7], [16, 10], [20, 7], [26, 9], [27, 17], [23, 30], [9, 30], [5, 17]], { base: 0.6, dome: 0.4, bevel: 1.5 }).ball("gold", 5, 13, 4, 4.6).ball("gold", 27, 13, 4, 4.6).line("gold", 4, 16, 13, 16, 29).line("steel", 1, 9, 25, 23, 25).ball("blue", 16, 17, 2.6); p.plate("gold", [[10, 6.4], [9, 0.6], [12.6, 3], [16, 0], [19.4, 3], [23, 0.6], [22, 6.4]], { bevel: 0.9 }); };
+  DRAW.chrism = (p) => { p.ring("gold", 16, 16, 13.4, 1.2).plate("cloth", [[11, 13], [21, 13], [25, 19], [22, 29], [10, 29], [7, 19]], { base: 0.6, dome: 0.4 }).rod("gold", 12, 11.6, 20, 11.6, 1.8).ball("gold", 16, 7, 2.6).rod("gold", 16, 1.6, 16, 6, 1).rod("gold", 14, 3.4, 18, 3.4, 1).rod("gold", 16, 16.4, 16, 25.6, 1.2).rod("gold", 12.6, 19.6, 19.4, 19.6, 1.2); };
+  DRAW.caltrops = (p) => { p.ball("hide", 13, 20, 9, 8.4).rod("tan", 8, 12.6, 18, 12.6, 1.8).plate("hide", [[8, 12], [6, 6], [13, 9], [20, 6], [18, 12]]); for (const [x, y, k] of [[24, 23, 1], [15, 26, 0.9], [26, 11, 0.8]]) { for (const [a, b] of [[0, -6], [-5, 3], [5, 3.4], [1, 2]]) p.blade("iron", x, y, x + a * k, y + b * k, 1.7, 0.7, { tip: 3, up: 1 }); p.ball("steel", x, y, 1.4); } };
+   
+  Object.assign(DRAW, {
+    wolftooth: (p) => p.bend("tan", 4, 3, 16, 12, 28, 3, 1).bend("bone", 16, 9, 24, 18, 12, 29, 4.4, 0.7).rod("brass", 13, 9.6, 20, 9.6, 2),
+    whetstone: (p) => p.plate("stone", [[4, 20], [22, 5], [28, 11], [10, 27]], { base: 0.6, bevel: 2 }).line("stone", 1, 10, 19, 21, 10).line("stone", 5, 12, 21, 23, 12).dots("steel", 5, [[26, 22], [28, 25], [24, 26]]),
+    rabbitfoot: (p) => p.plate("tan", [[4, 9], [11, 4], [17, 12], [27, 17], [30, 22], [28, 27], [18, 27], [9, 21]], { base: 0.6, dome: 0.4 }).ball("cloth", 28, 20.4, 2.4).ball("cloth", 29, 24, 2.4).ball("cloth", 26, 27, 2.6, 2).line("tan", 1, 9, 11, 13, 16).line("tan", 1, 14, 16, 18, 22).line("tan", 1, 20, 18, 23, 22).rod("brass", 3.6, 10, 11.6, 3.6, 2).ring("brass", 5, 4, 2.6, 0.9),
+    knuckles: (p) => { for (const [x, y] of [[9, 9], [22, 12], [13, 23]]) p.ball("bone", x - 3, y - 2, 3).ball("bone", x + 3, y - 2, 3).ball("bone", x - 3, y + 2, 3).ball("bone", x + 3, y + 2, 3).rod("bone", x - 2, y, x + 2, y, 3); },
+    leechjar: (p) => { flask(p, "green", 16, 19, 9.6); p.bend("black", 11, 22, 16, 16, 20, 23, 1.7, 1).bend("black", 14, 26, 18, 24, 20, 27, 1.3, 0.8); },
+    candle: (p) => { p.ball("brass", 16, 27, 10, 3).rod("bone", 16, 25, 16, 15, 4).ball("bone", 13, 20, 1.6, 3); flame(p, 16, 9, 1); },
+    toad: (p) => p.ball("green", 16, 19, 8, 9).ball("green", 16, 10, 6, 4.6).ball("green", 11, 7, 2.2).ball("green", 21, 7, 2.2).dots("gold", 4, [[10, 6, 2, 2], [20, 6, 2, 2]]).bend("green", 9, 18, 2, 20, 5, 28, 1.8, 1.4).bend("green", 23, 18, 30, 20, 27, 28, 1.8, 1.4).dots("green", 1, [[13, 17, 2, 2], [18, 20, 2, 2], [14, 24, 2, 1]]),
+    bell: (p) => p.ring("steel", 16, 5, 2.6, 1).plate("steel", [[12, 8], [20, 8], [23, 18], [27, 25], [5, 25], [9, 18]], { base: 0.66, dome: 0.4 }).rod("steel", 5, 25, 27, 25, 1.4).ball("iron", 16, 28, 2.4),
+    spoon: (p) => p.rod("steel", 5, 28, 19, 13, 1.3).ball("steel", 22.6, 8.6, 5, 6).ball("iron", 22.6, 8.6, 3, 4).ball("steel", 5, 28, 2),
+    tinflask: (p) => p.plate("iron", [[8, 10], [24, 10], [26, 28], [6, 28]], { base: 0.66, dome: 0.4, up: 0.6 }).rod("iron", 16, 9, 16, 5, 2.6).rod("hide", 13.6, 3.6, 18.4, 3.6, 1.8).line("iron", 1, 10, 15, 22, 15).line("iron", 1, 10, 24, 22, 24).bend("hide", 8, 12, 2, 18, 7, 26, 1),
+    copperring: (p) => p.ring("hide", 16, 18, 9.4, 2.4).plate("hide", [[11, 9], [16, 4], [21, 9], [16, 13]], { up: 1 }).ball("teal", 16, 8.4, 2.6),
+    hornbutton: (p) => p.ball("dark", 16, 16, 12).ring("tan", 16, 16, 10.6, 1.4).dots("black", 0, [[12, 12, 3, 3], [18, 12, 3, 3], [12, 18, 3, 3], [18, 18, 3, 3]]).line("bone", 3, 14, 14, 19, 19),
+    saintmedal: (p) => p.ring("iron", 16, 4.6, 2.4, 0.9).ball("iron", 16, 18, 9.6, 11).ring("stone", 16, 13, 3.6, 0.9).ball("stone", 16, 13, 2.2).plate("stone", [[12, 25], [13, 17], [19, 17], [20, 25]], { base: 0.7 }),
+    flower: (p) => { p.plate("bone", [[5, 3], [27, 3], [27, 29], [5, 29]], { base: 0.7 }).bend("green", 16, 27, 14, 20, 16, 13, 1).ball("green", 12.6, 21, 2.6, 1.4); for (let i = 0; i < 5; i++) { const a = i * 1.257; p.ball("blue", 16 + Math.sin(a) * 4.4, 11.4 - Math.cos(a) * 4.4, 2.6); } p.ball("gold", 16, 11.4, 2); },
+    horseshoe: (p) => p.ring("iron", 16, 15, 9.4, 3, 305, 595, { up: 0.6 }).dots("black", 0, [[6, 13], [8, 8], [23, 8], [25, 13], [8, 19], [23, 19]]),
+    crowfeather: (p) => p.plate("black", [[5, 27], [9, 14], [19, 5], [28, 2], [26, 11], [18, 21], [9, 25]], { base: 0.6, dome: 0.4, up: 0.8 }).line("smoke", 3, 4, 29, 25, 5).line("black", 0, 13, 13, 16, 17).line("black", 0, 19, 8, 22, 12),
+    glasseye: (p) => p.ball("bone", 16, 16, 12).ball("blue", 17, 16, 6).ball("black", 17, 16, 2.8).dots("bone", 5, [[14, 12, 2, 2]]).line("red", 3, 5, 14, 8, 16).line("red", 3, 7, 22, 10, 20),
+    thimble: (p) => { for (const [x, y, a, b] of [[8, 14, 2, 10], [24, 14, 30, 10], [7, 21, 1, 21], [25, 21, 31, 21], [16, 6, 16, 0]]) p.blade("steel", x, y, a, b, 1.6, 0.6, { tip: 3 }); p.plate("brass", [[10, 7], [22, 7], [26, 28], [6, 28]], { base: 0.6, dome: 0.5 }); for (let y = 11; y < 25; y += 3) for (let x = 11; x < 22; x += 3) p.dots("brass", 1, [[x + (y & 1), y]]); },
+    purse: (p) => p.ball("red", 15, 20, 10, 9).rod("gold", 10, 11, 20, 11, 1.4).plate("red", [[10, 10], [7, 4], [15, 6.6], [23, 4], [20, 10]]).ball("gold", 25, 26, 3.4).ball("gold", 27, 20, 2.6).dots("gold", 5, [[24, 24], [26, 19]]),
+    rope: (p) => p.rod("tan", 16, 1, 16, 12, 1.7).rod("tan", 16, 8, 16, 14, 3).ring("tan", 16, 22, 6.6, 1.7).line("tan", 1, 13, 9, 19, 10).line("tan", 1, 13, 12, 19, 13),
+    ember: (p) => { p.plate("iron", [[4, 15], [28, 15], [26, 29], [6, 29]], { base: 0.5 }).fill("fire", (x, y) => x > 7 && x < 25 && y > 18 && y < 25 && (x | 0) % 4 ? 0.75 : undefined, { soft: true }).plate("iron", [[4, 14], [8, 6], [29, 3], [28, 12]], { up: 0.8 }); p.dots("fire", 4, [[10, 13, 3, 2], [16, 12, 4, 3], [22, 13, 3, 2]]); },
+    map: (p) => p.plate("tan", [[3, 7], [12, 4], [21, 8], [29, 5], [29, 25], [21, 28], [12, 24], [3, 27]], { base: 0.72 }).line("tan", 1, 12, 5, 12, 23).line("tan", 1, 21, 9, 21, 27).line("red", 3, 6, 21, 11, 16).line("red", 3, 13, 16, 18, 19).line("red", 3, 20, 18, 24, 12).dots("red", 4, [[23, 10], [25, 12], [25, 10], [23, 12]]).line("blue", 2, 5, 12, 10, 9)
+  });
   FR.itemPaint = (id) => { if (!DRAW[id]) return null; const p = new Pen(); DRAW[id](p); return p.done(); };
 
    
-  const urls = new Map(), SOFT = { start: "wood", part: "wood", boots: "hide", blade: "red", bow: "green", craft: "purple", armour: "blue", ward: "teal", help: "gold", siege: "stone", drink: "tan" };
+  const urls = new Map(), SOFT = { start: "wood", part: "wood", boots: "hide", blade: "red", bow: "green", gun: "iron", craft: "purple", armour: "blue", ward: "teal", help: "gold", siege: "stone", drink: "tan" };
   const url = (id) => { if (urls.has(id)) return urls.get(id); const a = FR.itemPaint(id); let s = null; if (a) { const c = document.createElement("canvas"), k = 4; c.width = c.height = N * k; const small = document.createElement("canvas"); small.width = small.height = N; small.getContext("2d").putImageData(new ImageData(a, N, N), 0, 0); const x = c.getContext("2d"); x.imageSmoothingEnabled = false, x.drawImage(small, 0, 0, N * k, N * k), s = c.toDataURL(); } return urls.set(id, s), s; };
-  FR.itemIcon = (id, size = 32, cls = "") => { const d = FR.items[id] || FR.GUARDS?.[id], u = d && url(id); if (!u) return FR.icon(d?.icon || "circle", Math.round(size * 0.7)); const [r, g, b] = RGB[SOFT[d.group] || (FR.GUARDS?.[id] ? "gold" : "wood")][2]; return `<i class="fPix ${d.price >= 1500 ? "fine" : ""} ${cls}" style="width:${size}px;height:${size}px;--tone:${r} ${g} ${b}"><img src="${u}" alt="" draggable="false"></i>`; };
+  FR.itemIcon = (id, size = 32, cls = "") => { const d = FR.items[id] || FR.GUARDS?.[id] || FR.finds?.[id], u = d && url(id); if (!u) return FR.icon(d?.icon || "circle", Math.round(size * 0.7)); const [r, g, b] = RGB[SOFT[d.group] || (FR.GUARDS?.[id] ? "gold" : d.find ? "bone" : "wood")][2]; return `<i class="fPix ${d.price >= 1500 ? "fine" : ""} ${cls}" style="width:${size}px;height:${size}px;--tone:${r} ${g} ${b}"><img src="${u}" alt="" draggable="false"></i>`; };
   if (typeof document !== "undefined") { const e = document.createElement("style"); e.textContent = `.fPix { position: relative; display: inline-flex; flex: none; border-radius: 4px; background: radial-gradient(circle at 42% 36%, rgb(var(--tone) / .62), rgb(var(--tone) / .16) 72%), #10181c; box-shadow: inset 0 0 0 1px rgb(var(--tone) / .7); } .fPix.fine { box-shadow: inset 0 0 0 1px #d6ab5daa, inset 0 0 7px #ffd98033; } .fPix img { width: 100%; height: 100%; padding: 3%; box-sizing: border-box; display: block; }
 .wait .fPix { opacity: .45; } #fTip .tipHead { display: flex; gap: 10px; align-items: center; margin-bottom: 5px; } #fTip .tipHead h3 { flex: 1; }`, document.head.append(e); }
 })();
@@ -64268,7 +64408,7 @@ class MvEars {
       ${card("attack", "Attack, attack-move, bandage", `<p>Hold ${K("strike")}: you go to the best target near you and strike, one after the other. With nobody near you walk on and fight whom you meet. ${K("mode")} chooses who comes first: smart, the nearest, the weakest or heroes. ${K("foe")} locks on to one hero. ${K("bandage")} is a free bandage, once a minute, and you may fight on under it.</p>`)}
       ${card("camp", "Woods and bandits", `<p>Between the roads live bandits, worth gold and experience. The Butcher and the Old Fox leave their strength to the one who beats them. The Reaver Captain comes at 4:00, the Bandit King at 12:00. Bring friends.</p>`)}
       ${card("river", "River and watch posts", `<p>Relics lie on the river every two minutes from 2:00: step on one to take it. Stand at a watch post for three seconds with no enemy hero there and it sees for your side.</p>`)}
-      ${card("rally", "Friends and soldiers", `<p>Hold ${K("signal")} and choose: help, strike him, ambush, push, defend, back. Your friends answer and come. ${K("rally")} calls the soldiers around you to follow. Press it again and they charge, hold it to choose. Your side shares a war chest ${K("chest")} for better blades, more men, riders, engines and masons, and for warbands, repairs and drums as often as there is money. With spare gold hire up to four guards of your own in the shop, from level 10.</p>`)}
+      ${card("rally", "Friends and soldiers", `<p>Hold ${K("signal")} and choose: help, strike him, ambush, push, defend, back. Your friends answer and come. ${K("rally")} calls the soldiers around you to follow. Press it again and they charge, hold it to choose. Your side shares a war chest ${K("chest")} for better blades, more men, riders, engines and masons, and for warbands, repairs and drums as often as there is money. With spare gold hire up to four guards of your own in the shop, from level 10, or change something in your bag for one of the dear things that stop the strongest enemies. Camps of bandits now and then leave a find: a small help for the two places beside your bag.</p>`)}
       </div>
       <div class="hKeys"><header><h2>Keys</h2>${D.seg("helpset", [["mouse", "From above, the mouse walks"], ["direct", "Over the shoulder, the keys walk"]], set)}</header><div>${keys.map(([a, b]) => `<p><span>${a}</span><em>${b}</em></p>`).join("")}</div></div>`;
   }

@@ -1,4 +1,6 @@
-# Tablet changes and validation
+# Original tablet changes and validation (5df86df)
+
+See [current measurements](performance.md) for the newer release branch.
 
 - Headless Chromium touch viewport: 1180 × 820, menu and hero selection start without page errors.
 - All inline scripts pass JavaScript syntax checks.

@@ -18,11 +18,13 @@ Use a recent browser with WebGL 2 and WEBGL_multi_draw. Desktop mouse and keyboa
 
 Touch devices default to Battery (30 fps); switch to Smooth (60 fps) during a match. Both retain the same models, textures and effects. Rendering stops while the page is hidden. Actual heat and battery use depend on the device.
 
-The HTML is about 7.36 MB, with about 2.50 MB of separate media. These media are byte-identical to the embedded originals and can be cached independently. Serve the entire repository over HTTP(S), including `assets/`; copying `index.html` alone is no longer sufficient. Browser caching may avoid repeat downloads, but offline play is not guaranteed.
+The HTML is about 6.31 MB, with about 3.28 MB of separate media. These media are byte-identical to the embedded originals and can be cached independently. Serve the entire repository over HTTP(S), including `assets/`; copying `index.html` alone is no longer sufficient. Browser caching may avoid repeat downloads, but offline play is not guaranteed.
 
 ## Credits
 
 Built with [three.js](https://threejs.org). Fonts, icons and sounds belong to their makers and keep their own licences: see [CREDITS.txt](CREDITS.txt). Please don't extract the sounds to share them as sound packs.
+
+See the [release review](docs/app-store-review.md), [asset inventory](docs/asset-inventory.csv) and [performance measurements](docs/performance.md).
 
 ## Not affiliated
 

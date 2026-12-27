@@ -288,21 +288,21 @@ Joseph SARDIN — ANMLHors_Neighing of a horse (ID 0460)_BigSoundBank.com.wav ·
 EZduzziteh — Trot.ogg · https://opengameart.org/content/horse-trotting
 Brian MacIntosh (BMacZero) — clink1_0.wav, clink2.wav, bong1.wav · https://opengameart.org/content/metal-impact-sounds
 Brian MacIntosh (BMacZero) — rattle1.wav · https://opengameart.org/content/mechanical-sounds
-congusbongus — https://opengameart.org/content/horse-gallop-on-different-surfaces · archive_2.zip, only the following CC0 files per credits.txt
+congusbongus — https://opengameart.org/content/horse-gallop-on-different-surfaces · collection listed as CC BY 4.0, archive_2.zip, only the following CC0 files per credits.txt
 ground.mp3 — D4XX, Single Horse Galopp · https://freesound.org/people/D4XX/sounds/564628/
 grass.mp3 — StephenSaldanha, SRS_Foley_Horse_Galloping.wav · https://freesound.org/people/StephenSaldanha/sounds/165532/
 muffled.mp3 — MrFizzywig, SFX - Horse - Trot.wav · https://freesound.org/people/MrFizzywig/sounds/581834/
 
 
 Freesound combat textures (edited from public HQ previews; these are not the original downloads).
-All clips downmixed, filtered, trimmed, faded, peak-scaled and re-encoded. See manifest for exact cuts.
+All clips downmixed, filtered, trimmed, faded, peak-scaled and re-encoded.
 arrow-air — smcameron, arrow_whoosh — https://freesound.org/people/smcameron/sounds/50773/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 bowstring — Erdie, bow02 — https://freesound.org/people/Erdie/sounds/65734/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
-crossbow-latch — qubodup, steampunk_crossbow — https://freesound.org/people/qubodup/sounds/219455/ — CC BY 4.0 on page; creator notes CC BY 3.0 — https://creativecommons.org/licenses/by/4.0/ ; https://creativecommons.org/licenses/by/3.0/
+crossbow-latch — Steampunk Crossbow Shot 3 by Iwan Gabovitch under CC-BY 3.0 License (qubodup, https://freesound.org/people/qubodup/) — https://freesound.org/people/qubodup/sounds/219455/ — CC BY 4.0 on page; creator notes CC BY 3.0 — https://creativecommons.org/licenses/by/4.0/ ; https://creativecommons.org/licenses/by/3.0/
 crossbow-snap — DUDE_X-SoundLab, crossbow_xi — https://freesound.org/people/DUDE_X-SoundLab/sounds/752211/ — CC0 — https://creativecommons.org/publicdomain/zero/1.0/
 crossbow-wood — Ali_6868, crossbow_target — https://freesound.org/people/Ali_6868/sounds/384919/ — CC0 — https://creativecommons.org/publicdomain/zero/1.0/
-stab-low — Aris621, knife_stab — https://freesound.org/people/Aris621/sounds/478145/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
-stab-fibres — InspectorJ, lettuce_stab — https://freesound.org/people/InspectorJ/sounds/413497/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+stab-low — Aris621, Nasty Knife Stab 2.wav — https://freesound.org/people/Aris621/sounds/478145/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+stab-fibres — Stab, Metal Knife in Lettuce, E.wav by InspectorJ (https://www.jshaw.co.uk/) of Freesound — https://freesound.org/people/InspectorJ/sounds/413497/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 stab-deep — SypherZent, deep_cut — https://freesound.org/people/SypherZent/sounds/420674/ — CC0 — https://creativecommons.org/publicdomain/zero/1.0/
 slash-air — Wenpire, slash2 — https://freesound.org/people/Wenpire/sounds/574820/ — CC0 — https://creativecommons.org/publicdomain/zero/1.0/
 slash-2 — beerbelly38, knife_slash_2 — https://freesound.org/people/beerbelly38/sounds/362349/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/

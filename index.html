@@ -53836,7 +53836,8 @@ var FR = {};
    
   const heroes = {}, items = {}, troops = {};
   Object.assign(FR, { DT, W, H, LANES, clamp, lerp, d2, dist, turn, smooth, rng, hash, noise, toLine, along, lineLength, curve, heroes, items, troops,
-    hero(def) { heroes[def.id] = def; return def; }, item(def) { items[def.id] = def; return def; }, troop(id, def) { def.id = id; troops[id] = def; return def; },
+    CLEAVE: 16,  
+    hero(def) { heroes[def.id] = def; if (def.base?.range <= 3) def.base.cleave ??= FR.CLEAVE; return def; }, item(def) { items[def.id] = def; return def; }, troop(id, def) { def.id = id; troops[id] = def; return def; },
     reduce: (points) => points >= 0 ? 1 / (1 + 0.06 * points) : 2 - 1 / (1 - 0.06 * points),  
     MAXLEVEL: 18,
      
@@ -54191,14 +54192,15 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
       if (dst.shield > 0) for (const q of dst.st) if (q.shield > 0 && left > 0) { const t = Math.min(q.shield, left); q.shield -= t, left -= t, dst.shield -= t; if (q.shield <= 0.01 && !q.mods && !q.hooks) q.until = now; }
       dst.hp -= left, dst.lastHurt = now;
       if (src) {
-        if (owner.cls === "hero") { owner.dealt += dst.cls === "hero" ? amount : 0; if (dst.cls === "hero") dst.hurtBy.set(owner.id, now), owner.harmed = now, owner.harmedId = dst.id; owner.shown = Math.max(owner.shown, now + 1.2); }
+        if (owner.cls === "hero") { owner.dealt += dst.cls === "hero" ? amount : 0; if (dst.cls === "hero") dst.hurtBy.set(owner.id, now), info.graze || (owner.harmed = now, owner.harmedId = dst.id);  
+          owner.shown = Math.max(owner.shown, now + 1.2); }
         if (dst.cls === "hero") dst.taken += amount, dst.recallAt && this.interrupt(dst), dst.hitBy = src.id;
         if (!info.dot) src.lastHit = now;
         if (s && !info.noHook) { const st = info.attack ? s.steal : s.vamp * (info.aoe ? 0.4 : 1); st > 0 && this.heal(src, src, amount * st / 100 * (dst.cls === "hero" ? 1 : 0.6), true); this.call(src, "deal", dst, amount, info); }
         dst.hooks && !info.noHook && this.call(dst, "take", src, amount, info); if (D.thorns && info.attack && src.type === "unit" && !info.noHook) this.damage(dst, src, D.thorns, "craft", { noHook: true });
         if (dst.home && !dst.angry) this.rouse(dst, src);
       }
-      if (!info.dot || amount > 6) this.say("hit", { id: dst.id, by: src?.id || 0, v: amount, kind, crit: !!info.crit, attack: !!info.attack, heavy: !!info.heavy, x: dst.x, z: dst.z, ang: src ? Math.atan2(dst.x - src.x, dst.z - src.z) : 0, dot: !!info.dot, ability: info.ability });
+      if (!info.dot || amount > 6) this.say("hit", { id: dst.id, by: src?.id || 0, v: amount, kind, crit: !!info.crit, attack: !!info.attack, graze: !!info.graze, heavy: !!info.heavy, x: dst.x, z: dst.z, ang: src ? Math.atan2(dst.x - src.x, dst.z - src.z) : 0, dot: !!info.dot, ability: info.ability });
       if (dst.hp <= 0) { let kept = false; if (dst.hooks) for (const [c, h] of dst.hooks) if (!kept && h.death && h.death.call(c, this, dst, src)) kept = true; if (kept) dst.hp = Math.max(1, dst.hp); else this.kill(dst, src, info); }
       return amount;
     }
@@ -54463,12 +54465,12 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
     strike(u, s) {
       const S = u.S, t = this.get(s.target), ranged = S.range > 3, gun = u.cls === "hero" && this.has(u, "longgun"); if (!t || t.dead || t.hp <= 0) { if (ranged && s.free) this.shoot({ src: u, ang: s.ang, speed: u.def.shotSpeed || 17, range: S.range + 1, r: 0.35, look: gun ? "bullet" : u.def.shot || "arrow", hit: (w, p, q) => { w.blow(u, q); } }); else !ranged && this.say("miss", { id: u.id }); return; }
       if (ranged) { this.shoot({ src: u, to: t, speed: gun ? 28 : u.def.shotSpeed || (u.cls === "hero" ? 19 : 15), look: gun ? "bullet" : u.def.shot || "arrow", arc: !gun && u.def.arc, hit: (w, p, q) => { w.blow(u, q); if (u.def.splash) { w.fx("stonefall", { x: p.x, z: p.z, r: u.def.splash }); for (const o of w.foes(u.team, p.x, p.z, u.def.splash)) o !== q && w.damage(u, o, u.S.dmg * 0.7, "steel", { heavy: true }); } } }); return; }
-      if (this.gap(u, t) > S.range + 1.1) { this.say("miss", { id: u.id }); return; } this.blow(u, t);
-      if (S.cleave && !u.dead) for (const o of this.foesCone(u.team, u.x, u.z, u.ang, S.range + 1.1, 1.1).slice(0, 7)) o !== t && this.damage(u, o, S.dmg * S.cleave / 100, "steel", { cleave: true });
+      if (this.gap(u, t) > S.range + 1.1) { this.say("miss", { id: u.id }); return; } const swept = this.blow(u, t)?.swept;
+      if (S.cleave && !u.dead && !swept) for (const o of this.foesCone(u.team, u.x, u.z, u.ang, S.range + 1.1, 1.1).slice(0, 7)) o !== t && !(o.team === 2 && o.home && !o.angry) && !o.def.keg && this.damage(u, o, S.dmg * S.cleave / 100, "steel", { cleave: true, graze: true });  
     }
     blow(u, t) {  
       const S = u.S; if (t.dead || t.hp <= 0) return; let v = S.dmg * (u.cls === "hero" ? 1 : 0.92 + this.rand() * 0.16), crit = false; if (S.crit > 0 && t.type === "unit" && this.rand() * 100 < S.crit) crit = true, v *= 1 + S.critd / 100;
-      const bonus = u.def.vs && (u.def.vs[t.def?.trait] || u.def.vs[t.cls] || u.def.guard && t.horse && u.def.vs.horse); bonus && (v *= bonus); const info = { attack: true, crit, bonus: 0 }; u.hooks && this.call(u, "attackHit", t, info); this.damage(u, t, v + info.bonus, "steel", info);
+      const bonus = u.def.vs && (u.def.vs[t.def?.trait] || u.def.vs[t.cls] || u.def.guard && t.horse && u.def.vs.horse); bonus && (v *= bonus); const info = { attack: true, crit, bonus: 0 }; u.hooks && this.call(u, "attackHit", t, info); this.damage(u, t, v + info.bonus, "steel", info); return info;
     }
 
      
@@ -55944,7 +55946,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
           const dur = tal(h, 0, 1) ? 7 : 5, v = d.vow = { u, bore: 0, done: false };
           v.st = w.status(u, { id: "jehanne_vow", src: h, dur, good: true, name: "The Vow", icon: "heart-handshake", every: 0.25, tick(w, u, s) { if (h.dead || FR.d2(u, h) > 100) s.until = w.time; },
             end(w, u, s, dead) { if (!dead && !v.done) fulfil(w, h, v, l, FR.d2(u, h) > 100 || h.dead ? 0 : 0.5); v.done = true, d.vow === v && a.on && close(w, h, a); },
-            hooks: { in(w, self, src, amount, info) { if (v.done || h.dead || h.hp < h.S.hp * 0.15) return amount; const part = amount * L(share, l) / 100; v.bore += part, w.damage(src, h, part * 0.8 / (1 + (src?.S?.outp || 0) / 100), "true", { noHook: true, dot: true, ability: "jehanne_vow" }); return amount - part; } } });
+            hooks: { in(w, self, src, amount, info) { if (v.done || h.dead || h.hp < h.S.hp * 0.15) return amount; const part = amount * L(share, l) / 100; v.bore += part, w.damage(src, h, part * 0.8 / (1 + (src?.S?.outp || 0) / 100), "true", { noHook: true, dot: true, graze: info?.graze, ability: "jehanne_vow" }); return amount - part; } } });
           if (v.st) open(w, h, a, dur + 0.2, 2);
         },
         ai: { use: "save", shield: (l, h) => L(vow, l) + h.S.craft * 0.5 } },
@@ -56151,7 +56153,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
         go(w, h, t, l, a) {
           const u = t.unit; if (!u || u.dead || u.type !== "unit") return refund(w, h, a); w.shield(h, u, swornShield(l, h), 3.5, "sworn_shield", "ward"); if (u === h) return;
           const all = pick(h, 2, 0) && u.hp < u.S.hp * 0.35, part = all ? 0.9 : swornPart(l) / 100; if (all) a.ready = w.time + (a.ready - w.time) * 0.6;
-          w.status(u, good("aldric_sworn", h, 3.5, "Sworn Shield", "heart-handshake", { hooks: { in(w, self, src, v, info) { if (h.dead || gap(h, self) > 8 || info.shared) return v; const q = v * part; w.damage(src, h, q / (1 + (src?.S?.outp || 0) / 100), "true", { noHook: true, shared: true, dot: info.dot }), remember(w, h, q); return v - q; } } }));
+          w.status(u, good("aldric_sworn", h, 3.5, "Sworn Shield", "heart-handshake", { hooks: { in(w, self, src, v, info) { if (h.dead || gap(h, self) > 8 || info.shared) return v; const q = v * part; w.damage(src, h, q / (1 + (src?.S?.outp || 0) / 100), "true", { noHook: true, shared: true, dot: info.dot, graze: info.graze }), remember(w, h, q); return v - q; } } }));
           const foe = w.foes(h.team, u.x, u.z, 6)[0], side = foe ? Math.atan2(foe.x - u.x, foe.z - u.z) : Math.atan2(h.x - u.x, h.z - u.z), p = ahead(u, side, u.r + 0.6); w.dash(h, p.x, p.z, 15, { leap: true, end(w, q) { w.fx("dust", { x: q.x, z: q.z, r: 1.2 }); } });
         }, ai: { use: "save", shield: swornShield, dash: 6 } },
       { id: "aldric_unbroken", name: "Unbroken", icon: "shield-alert", type: "active", target: "none", r: 4.5, cd: [110, 95, 80], cost: [100, 120, 140], cast: 0, anim: "raise",
@@ -56330,7 +56332,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
           h.hp = Math.max(1, h.hp * 0.94); warn(w, h, t.x, t.z, 1.9, t.dist / 11);
           w.dash(h, t.x, t.z, 11, { leap: true, end(w, u) {
             w.fx("slam", { x: u.x, z: u.z, r: 1.9 }); let weak = false, met = 0; for (const q of w.foes(u.team, u.x, u.z, 1.9)) { if (isHero(q)) met++, weak ||= q.hp < q.S.hp * 0.4; hurt(w, u, q, leap(l, u) * (big(q) ? 1 : 1.35), "steel", a.def.id, { heavy: true, aoe: true }) && w.status(q, bad("hroald_hewn", u, 1.5, "Hewn", "chevrons-down", { slow: 35 })); }
-            if (weak && a.ready > w.time) a.ready = w.time + (a.ready - w.time) / 2; if (met && pick(u, 0, 0)) w.heal(u, u, (u.S.hp - u.hp) * 0.1 * Math.min(3, met)); if (pick(u, 0, 1)) w.status(u, good("hroald_longaxe", u, 4, "Long Axe", "axe", { hooks: { attackHit(w, self, q, info) { info.bonus += self.S.dmg * 0.5, w.cure(self, "hroald_longaxe"), w.fx("spin", { x: self.x, z: self.z, r: 2.2 }); for (const o of w.foes(self.team, self.x, self.z, 2.2)) o !== q && w.damage(self, o, self.S.dmg * 1.1, "steel", { cleave: true }); } } }));
+            if (weak && a.ready > w.time) a.ready = w.time + (a.ready - w.time) / 2; if (met && pick(u, 0, 0)) w.heal(u, u, (u.S.hp - u.hp) * 0.1 * Math.min(3, met)); if (pick(u, 0, 1)) w.status(u, good("hroald_longaxe", u, 4, "Long Axe", "axe", { hooks: { attackHit(w, self, q, info) { info.bonus += self.S.dmg * 0.5, info.swept = true, w.cure(self, "hroald_longaxe"), w.fx("spin", { x: self.x, z: self.z, r: 2.2 }); for (const o of w.foes(self.team, self.x, self.z, 2.2)) o !== q && w.damage(self, o, self.S.dmg * 1.1, "steel", { cleave: true }); } } }));
           } });
         }, ai: { use: "engage", dmg: leap, slow: 35, dash: 5 } },
       { id: "hroald_mist", name: "Red Mist", icon: "flame", type: "passive",
@@ -56566,7 +56568,7 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
           w.status(h, { id: "diego_parry", src: h, dur: 0.6, every: 0.05, good: true, name: "Cutting shafts", tick: (_, u, s) => { if (cutShots(w, u, 3.4, 1.1) && !s.paid) s.paid = true, caught || back(); } });
         }, ai: { use: "poke", dmg: shafts, foes: 1 } },
       { id: "diego_stride", name: "Long Stride", icon: "footprints", type: "active", target: "point", range: 3.4, charges: 2, cd: [16, 14.5, 13, 11.5, 10], cost: [35, 35, 35, 35, 35], cast: 0, anim: "charge", can: afoot,
-        text: (l, h) => `Strides up to 3.4 tiles, two uses. His next blow within 3 s reaches farther and deals <b>${R(stride(l, h))}</b> more. <b>Compass</b>: whenever he uses another ability than last time he strikes ${6 + l * 2} % faster and his blows cut the men beside the foe for 12 %, up to three times that. The same ability twice loses it all.`,
+        text: (l, h) => `Strides up to 3.4 tiles, two uses. His next blow within 3 s reaches farther and deals <b>${R(stride(l, h))}</b> more. <b>Compass</b>: whenever he uses another ability than last time he strikes ${6 + l * 2} % faster and his blows cut the men beside the foe for 12 % more, up to three times that. The same ability twice loses these gains.`,
         go(w, h, t, l) { const p = reach(w, h, t.x, t.z); w.dash(h, p.x, p.z, 11.5, { dodge: true }); w.status(h, { id: "diego_long", src: h, dur: 3, good: true, name: "Long blow", icon: "sword", mods: { range: 0.9 }, hooks: { attackHit: (_, u, d, info) => { info.bonus += stride(l, h); w.cure(h, "diego_long"); } } }); },
         hooks: { cast(w, h, slot) { const d = this.data; if (d.last === slot) w.cure(h, "diego_compass"); else w.status(h, { id: "diego_compass", src: h, dur: 6, good: true, max: 3, name: "Compass", icon: "compass", mods: { aspd: 6 + this.lvl * 2, cleave: 12, penp: has(h, 2, 1) ? 10 : 0 } }); d.last = slot; } },
         ai: { use: "engage", dmg: stride, dash: 3.4 } },
@@ -61371,7 +61373,7 @@ class MvEars {
     shotEnd(e) { const o = shots.get(e.id); o && (shots.delete(e.id), shotEnd(o)); },
     hit(e) {
       if (!V.inFrame(e.x, e.z, 2) || !V.sees(e.x, e.z)) return; if (e.struct) { const s = unit(e.id); if (!s) return; const a = e.ang + PI, r = s.cls === "gate" ? 0.6 : s.r * 0.92, x = e.x + sin(a) * r, z = e.z + cos(a) * r, by = unit(e.by); if (!e.heavy && budget++ > 7) return; if (!e.heavy) return chips(x, z, 0.6 + 0.6 * R(), a, 3, s.cls === "gate"); battered(s, x, z, a, by?.def?.ram ? "ram" : "stone"); return; }
-      const u = unit(e.id); if (!u || e.dot) return; const b = V.bodies.get(e.id) || u, hero = u.cls === "hero" || unit(e.by)?.cls === "hero"; if (!hero && (near < 22 || budget++ > 9) || u.cls === "engine" || u.cls === "summon" && u.def.keg) return; const up = 0.75 * (u.scale || 1) * (u.def?.trait === "horse" ? 1.5 : 1), force = clamp(0.4 + e.v / 260, 0.45, 1.5) * (e.crit || e.heavy ? 1.25 : 1), x = b.x - sin(e.ang) * 0.16, z = b.z - cos(e.ang) * 0.16, plate = PLATE.test(u.cls === "hero" ? u.def.look.kind : u.kind);
+      const u = unit(e.id); if (!u || e.dot) return; const b = V.bodies.get(e.id) || u, hero = u.cls === "hero" || !e.graze && unit(e.by)?.cls === "hero"; if (!hero && (near < 22 || budget++ > 9) || u.cls === "engine" || u.cls === "summon" && u.def.keg) return; const up = 0.75 * (u.scale || 1) * (u.def?.trait === "horse" ? 1.5 : 1), force = clamp(0.4 + e.v / 260, 0.45, 1.5) * (e.crit || e.heavy ? 1.25 : 1), x = b.x - sin(e.ang) * 0.16, z = b.z - cos(e.ang) * 0.16, plate = PLATE.test(u.cls === "hero" ? u.def.look.kind : u.kind);
       if (e.kind === "steel") { if (plate ? R() < 0.6 : R() < 0.22) sparks(x, up, z, plate ? 3 + 2 * force : 2, e.ang + PI, 2.2, 0.55 + 0.35 * force); else blood(x, up, z, e.ang, force); if (e.crit && hero) wave(b.x, b.z, 0.9, 0.5, 0.4), sparks(x, up, z, 5, e.ang, 1.6, 1); } hero && e.v > 60 && dust(b.x, b.z, 2, 0.8, 0.55, 0.3, e.ang, 1.4);
     },
      
@@ -63150,7 +63152,7 @@ class MvEars {
     const now = performance.now(); let k = 0; for (const f of fly) { const t = (now - f.t0) / f.long; if (t >= 1) continue; fly[k++] = f; const b = v.bodies.get(f.id), p = v.project(b ? b.x : f.x, b ? b.z : f.z, f.up); if (!p) continue; const [col, size] = LOOK[f.kind], big = Math.round(size * K.z * (f.crit ? 1.3 : f.v > 300 ? 1.15 : 1)), s = Math.min(1, (now - f.born) / f.long), e = 1 - (1 - s) * (1 - s);   g.globalAlpha = t > 0.65 ? (1 - t) / 0.35 : 1; put(word(f.text, big, now - f.crit < 900 ? "#ffd06e" : col, 700), p.x + f.side * K.z * (0.4 + e), p.y - (16 + 34 * e) * K.z, t < 0.12 ? 1.25 - t * 2 : 1); } fly.length = k, g.globalAlpha = 1;
   }
   const mineBy = (id) => { const h = S?.h; if (!h || !id) return false; if (id === h.id) return true; const u = S.w.get(id); return !!u && u.owner === h; };
-  K.listen("hit", (e) => { S = K.state; if (!S.h || !shown() || e.v < 1) return; if (e.id === S.h.id) return rise(e.id, "taken", e.v, e.x, e.z, { side: -34, up: 1 }); if (!mineBy(e.by)) return; const u = S.w.get(e.id); if (!u || u.type === "unit" && !S.v.shows(u)) return; rise(e.id, LOOK[e.kind] ? e.kind : "steel", e.v, e.x, e.z, { crit: e.crit, up: e.struct ? 2.6 : 1.2 }); });
+  K.listen("hit", (e) => { S = K.state; if (!S.h || !shown() || e.v < 1) return; if (e.id === S.h.id) return rise(e.id, "taken", e.v, e.x, e.z, { side: -34, up: 1 }); if (!mineBy(e.by)) return; const u = S.w.get(e.id); if (!u || u.type === "unit" && !S.v.shows(u) || e.graze && u.cls !== "hero" && u.cls !== "boss") return; rise(e.id, LOOK[e.kind] ? e.kind : "steel", e.v, e.x, e.z, { crit: e.crit, up: e.struct ? 2.6 : 1.2 }); });
   K.listen("heal", (e) => { S = K.state; S.h && shown() && e.id === S.h.id && rise(e.id, "heal", e.v, S.h.x, S.h.z, { plus: "+", side: 34, up: 1 }); });
   K.listen("gold", (e) => { S = K.state; if (S.h && e.id === S.h.id && e.why !== "share" && shown()) rise(e.id, "gold", e.v, S.h.x, S.h.z, { plus: "+", side: 46, up: 1.6, long: 1150 }); });
   K.listen("level", (e) => { S = K.state; if (S.h && e.id === S.h.id) rise(e.id, "level", 0, S.h.x, S.h.z, { text: "Level " + e.lvl, side: 0, up: 2.1, long: 1900 }); });
@@ -63369,7 +63371,7 @@ class MvEars {
   const log = [];  
   const NAMES = { slam: "Ground blow", oil: "Boiling oil", petard: "Petard Satchel", retort: "Quicksilver Retort", naphtha: "Slow Naphtha", adder: "Adder's Phial", furyburn: "Burning" };
   const spell = (id, src) => { for (const a of src?.def?.abilities || []) if (a.id === id) return a.name; for (const h of S.w.heroes) for (const a of h.def.abilities) if (id && (id === a.id || id.startsWith(a.id))) return a.name; return NAMES[id] || (I(id) ? I(id).name : ""); }, I = (id) => FR.items[id];
-  K.listen("hit", (e) => { S = K.state; const h = S.h; if (!h || e.id !== h.id) return; let u = S.w.get(e.by); if (u?.owner) u = u.owner; const at = S.w.time, by = u ? u.cls === "hero" ? u.id : u.type === "struct" ? "s" + u.cls : u.kind : 0, what = e.attack ? "blows" : spell(e.ability, u) || (u?.type === "struct" ? "bolts" : "wounds"); const old = log.find((q) => q.by === by && q.what === what && at - q.at < 14); if (old) old.v += e.v, old.at = at, old.n++; else log.push({ by, from: !u ? "" : u.type === "struct" ? "struct" : u.cls, what, v: e.v, at, n: 1, name: !u ? "The field" : u.cls === "hero" ? K.short(u.def) : u.type === "struct" ? FR.STRUCTNAMES[u.cls] : u.def.name, team: u ? u.team : 2, def: u?.cls === "hero" ? u.def : null }); if (log.length > 40) log.splice(0, 12); });
+  K.listen("hit", (e) => { S = K.state; const h = S.h; if (!h || e.id !== h.id) return; let u = S.w.get(e.by); if (u?.owner) u = u.owner; const at = S.w.time, by = u ? u.cls === "hero" ? u.id : u.type === "struct" ? "s" + u.cls : u.kind : 0, what = e.attack || e.graze ? "blows" : spell(e.ability, u) || (u?.type === "struct" ? "bolts" : "wounds"); const old = log.find((q) => q.by === by && q.what === what && at - q.at < 14); if (old) old.v += e.v, old.at = at, old.n++; else log.push({ by, from: !u ? "" : u.type === "struct" ? "struct" : u.cls, what, v: e.v, at, n: 1, name: !u ? "The field" : u.cls === "hero" ? K.short(u.def) : u.type === "struct" ? FR.STRUCTNAMES[u.cls] : u.def.name, team: u ? u.team : 2, def: u?.cls === "hero" ? u.def : null }); if (log.length > 40) log.splice(0, 12); });
   let fall = null;
   K.listen("kill", (e) => { S = K.state; if (S.h && e.id === S.h.id) fall = { e, at: S.w.time, aid: S.w.time >= S.h.bandageReady, list: log.filter((q) => S.w.time - q.at < 12).sort((a, b) => b.v - a.v).slice(0, 5) }, log.length = 0; }); K.listen("spawn", (e) => { if (K.state.h?.id === e.id) fall = null, log.length = 0; });
    

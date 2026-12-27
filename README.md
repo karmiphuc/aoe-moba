@@ -14,7 +14,11 @@
 - Normal and Hard computer players who see only what their side sees
 - From above, or over the shoulder
 
-Best on a computer with a mouse, a keyboard and a recent Chrome or Edge. The page is about 11 MB, then it needs no connection.
+Use a recent browser with WebGL 2 and WEBGL_multi_draw. Desktop mouse and keyboard controls are supported. On touch tablets, landscape is recommended: tap the ground to walk, an enemy to attack, or an ability followed by its target. Bluetooth keyboard bindings remain available in Settings. Cancel aim and Pause are available on screen.
+
+Touch devices default to Battery (30 fps); switch to Smooth (60 fps) during a match. Both retain the same models, textures and effects. Rendering stops while the page is hidden. Actual heat and battery use depend on the device.
+
+The HTML is about 7.36 MB, with about 2.50 MB of separate media. These media are byte-identical to the embedded originals and can be cached independently. Serve the entire repository over HTTP(S), including `assets/`; copying `index.html` alone is no longer sufficient. Browser caching may avoid repeat downloads, but offline play is not guaranteed.
 
 ## Credits
 

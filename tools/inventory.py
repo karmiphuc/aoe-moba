@@ -40,7 +40,7 @@ for group in ('PICS','kept'):
                 add(path, kind+" "+name, "Game render, MIT kit", "FR.dress + paint + kept", "Keep kit notices")
             else:
                 add(path, kind+" "+name, "Game help capture", group, "Retain source captures")
-files = {str(p) for p in Path('assets').iterdir()} | {'preview.jpg'}
+files = {p.as_posix() for p in Path('assets').iterdir()} | {'preview.jpg'}
 assert files == set(entries), files ^ set(entries)
 with Path('docs/asset-inventory.csv').open('w',newline='') as output:
     writer = csv.writer(output,lineterminator='\n')

@@ -52006,7 +52006,7 @@ ${ydLight()}
       this.bank = U6(e), this.decoded =   new Set(), this.ready = e.decodeAudioData ? Promise.all(Object.entries(db).map(async ([t, n]) => {
         if (!legacyLayers && t === "battle") return;
         try {
-          let s = new Uint8Array(await (await fetch(n)).arrayBuffer()), r = await e.decodeAudioData(s.buffer);
+          const r = await e.decodeAudioData(await cvBytes(n));
           if (!r.length || r.numberOfChannels !== 1) return;
           this.bank.set(t, r), this.decoded.add(t), this.bags?.clear();
         } catch {
@@ -52217,6 +52217,8 @@ ${ydLight()}
   const cvPrivateVariantBuild = false;
   const cvFreesoundBank = {"arrow-air":["assets/4361809794167823.ogg","assets/5e298fd22de25d73.mp3"],"bowstring":["assets/57b3bd9d3f2b31b1.ogg","assets/41a32497ff7281a4.mp3"],"crossbow-latch":["assets/60374e13d3eba1ab.ogg","assets/bf98319e9c77cf4e.mp3"],"crossbow-snap":["assets/f6a6d2ffab53b858.ogg","assets/5e13089246556b4a.mp3"],"crossbow-wood":["assets/c5d82540566cd0f9.ogg","assets/9b2af40104eb44f1.mp3"],"stab-low":["assets/b46e807057bd7297.ogg","assets/8db26987dc49a0dd.mp3"],"stab-fibres":["assets/3d05c76931428045.ogg","assets/deeabb84a32d7ffc.mp3"],"stab-deep":["assets/de17335d44614a55.ogg","assets/d8158971868ccaa1.mp3"],"slash-air":["assets/945a3e5da5848e2c.ogg","assets/a1b0bf20b5f1b6a8.mp3"],"slash-2":["assets/751a1a1651dcc123.ogg","assets/04efdc6a2e957fc5.mp3"],"slash-1":["assets/f78fadee4b232702.ogg","assets/935457e673c1f93f.mp3"],"slash-3":["assets/f63d00a1ba31a3f0.ogg","assets/e5e288706fdc37b1.mp3"],"axe-body":["assets/56975970910f5f41.ogg","assets/48171087df417250.mp3"],"axe-air":["assets/afabf437703c0377.ogg","assets/3351429d6202d19e.mp3"]};
   const cvFreesoundOn = cvSfxNew && new URLSearchParams(location.search).get("combatAudio") !== "synth";
+   
+  const cvBytes = async (s) => s.startsWith("assets/") ? (await fetch(s)).arrayBuffer() : Uint8Array.from(atob(s), (x) => x.charCodeAt(0)).buffer;
   function cvFreesoundLoad(field,ctx,legacyLayers) {
     field.fsClips = new Map();
     field.fsMix = new Map();
@@ -52224,7 +52226,7 @@ ${ydLight()}
     field.fsReady = Promise.all(Object.entries(cvFreesoundBank).map(async ([name, formats]) => {
       if (!legacyLayers && name === "axe-air") return;
       for (const b64 of formats) try {
-        const b=await ctx.decodeAudioData(await (await fetch(b64)).arrayBuffer());
+        const b=await ctx.decodeAudioData(await cvBytes(b64));
         if (b.numberOfChannels===1 && b.duration<.31) { field.fsClips.set(name,b); return; }
       } catch {}
     }));
@@ -53816,8 +53818,8 @@ var FR = {};
     return [Math.sqrt(best), at, side];
   }
    
-  // Roads are immutable after construction. Subtract lengths in the original
-  // order so segment boundaries and deterministic replays stay bit-exact.
+   
+   
   function along(line, s) {
     const lengths = line.segmentLengths;
     for (let i = 1; i < line.length; i++) {
@@ -53846,6 +53848,7 @@ var FR = {};
   const heroes = {}, items = {}, troops = {};
   Object.assign(FR, { DT, W, H, LANES, clamp, lerp, d2, dist, turn, smooth, rng, hash, noise, toLine, along, lineLength, curve, heroes, items, troops,
     CLEAVE: 16,  
+    media: (s, type) => s.startsWith("assets/") ? s : "data:" + type + ";base64," + s,  
     hero(def) { heroes[def.id] = def; if (def.base?.range <= 3) def.base.cleave ??= FR.CLEAVE; return def; }, item(def) { items[def.id] = def; return def; }, troop(id, def) { def.id = id; troops[id] = def; return def; },
     reduce: (points) => points >= 0 ? 1 / (1 + 0.06 * points) : 2 - 1 / (1 - 0.06 * points),  
     MAXLEVEL: 18,
@@ -54028,8 +54031,8 @@ FR.HORSE = new Set(["scout", "rider", "outrider", "lancer", "knight", "marshal",
    
    
   const R = 14;
-  // A ray through an integer grid visits the same relative cells at every
-  // origin. Preserve radius order and the two-obstacle visibility rule.
+   
+   
   const rays = [];
   for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) {
     const d = Math.sqrt(x * x + z * z);
@@ -61646,8 +61649,8 @@ class MvEars {
   function world(name, x, z, vol = 1, rank = 1, floor = 0, late = 0) {
     if (!name || name === "-" || !desk.on) return null; const p = place(x, z, floor), g = p.g * vol * (LOUD[name] || 1), since = desk.ctx.currentTime - (desk.at.get(name) ?? -99); if (g < 0.03 || !desk.due(name, GAP[name] || 0.09)) return null;
     let voiceGain = 1;
-    // Nearby troops share a pause between calls, even across different units.
-    // Preserve the player's own ability cues and scripted last stands.
+     
+     
     if (rank < 3 && (name === "onecry" || name === "roar")) {
       if (desk.ctx.currentTime < nextCry) return null;
       nextCry = desk.ctx.currentTime + 4 + 5 * rand();
@@ -62250,6 +62253,7 @@ class MvEars {
   function buttonUp(b) { const code = "Mouse" + b; if (!H.down.delete(code)) return; if (b === 2) right = null; if (b === 1) H.drag?.(false); if (H.wheeling && H.wheeling.button === b) return H.wheelEnd(true); const a = doing.get(code); doing.delete(code); a && release(a); }
 
    
+   
   const touchPoint = (e) => { point(e); H.look3(); if (!H.low()) H.hover = H.pick(e.clientX, e.clientY); };
   const touchStart = (e) => {
     if (e.pointerType !== "touch" || !H.live() || modal() || !field(e)) return;
@@ -62259,6 +62263,7 @@ class MvEars {
     if (e.pointerType !== "touch" || !H.live() || modal() || !field(e)) return;
     e.preventDefault(); touchPoint(e);
     if (H.aiming) { H.confirm(); return; }
+    if (H.asking) { const p = H.ground(); p ? H.answer(p.x, p.z) : H.ask(null); return; }  
     button(2, e); buttonUp(2);
   };
   const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || ""), FREE = new Set(["F5", "F11", "F12"]);
@@ -62289,7 +62294,7 @@ class MvEars {
   document.addEventListener("mouseleave", () => { H.mouse.over = false; });
 
    
-  H.use = (slot) => { H.start("ab", slot, "tile"); if (FR.mobile?.on && H.aiming) H.aiming.how = "click"; }; H.item = (i) => { H.start("item", i, "tile"); if (FR.mobile?.on && H.aiming) H.aiming.how = "click"; };
+  H.use = (slot) => { H.start("ab", slot, "tile"); if (FR.mobile?.finger && H.aiming) H.aiming.how = "click"; }; H.item = (i) => { H.start("item", i, "tile"); if (FR.mobile?.finger && H.aiming) H.aiming.how = "click"; };
   H.go = (x, z, attackMove) => { if (H.asking) return void H.ask(null); if (!H.alive()) return; struck = 0, grip = null; attackMove || H.mark?.(x, z, "go"), order({ t: attackMove ? "amove" : "move", x, z, mode: H.opt.whom }); };
 
   FR.part("hands", 40, {
@@ -62854,7 +62859,7 @@ class MvEars {
   K.acts.learn = (i) => { K.order({ t: "level", slot: +i }); };
   K.acts.cast = (i) => { const h = S.h, a = h.abil[+i]; if (a.def.type === "passive") return; FR.hands?.use ? FR.hands.use(+i) : K.order({ t: "cast", slot: +i, x: h.x + Math.sin(h.ang) * 3, z: h.z + Math.cos(h.ang) * 3 }); };
   K.acts.item = (i) => { const h = S.h, it = h.items[+i]; if (!it) return hud.shop?.(true); if (!it.def.use) return; FR.hands?.item ? FR.hands.item(+i) : K.order({ t: "item", at: +i, x: h.x, z: h.z }); };
-  K.acts.deed = (k) => { const h = S.h; if (k === "strike" || k === "bandage") { if (FR.hands?.press) { const action = k === "strike" ? FR.mobile?.on ? "strike" : "mode" : k; FR.hands.press(action); if (FR.mobile?.on) FR.hands.release(action); } else k === "bandage" && K.order({ t: k }); } else if (k === "dodge") K.order({ t: "dodge", x: Math.sin(h.ang), z: Math.cos(h.ang) }); else K.order({ t: k, kind: "follow" }) && k === "rally" && FR.sound?.ui?.("click"); };
+  K.acts.deed = (k) => { const h = S.h; if (k === "strike" || k === "bandage") { if (FR.hands?.press) { const action = k === "strike" ? FR.mobile?.finger ? "strike" : "mode" : k; FR.hands.press(action); if (FR.mobile?.finger) FR.hands.release(action); } else k === "bandage" && K.order({ t: k }); } else if (k === "dodge") K.order({ t: "dodge", x: Math.sin(h.ang), z: Math.cos(h.ang) }); else K.order({ t: k, kind: "follow" }) && k === "rally" && FR.sound?.ui?.("click"); };
 
    
   const AIMS = { none: "at once", point: "at a place", dir: "in a direction", foe: "at a foe", friend: "at a friend", any: "at anyone" }, KIND = { passive: "Always at work", toggle: "On and off", active: "" };
@@ -64082,8 +64087,8 @@ class MvEars {
   const STILL = "assets/ba7474ca2b59f3dd.webp", FILM = "assets/19931cbe1a5d5ed7.mp4";
   D.film = (on, deep) => {
     if (on && !film.firstChild) {
-      film.innerHTML = `<img alt="" src="${STILL}"><i></i>`;
-      if (!matchMedia("(any-pointer:coarse)").matches && !matchMedia("(prefers-reduced-motion:reduce)").matches) { const v = D.video = document.createElement("video"); Object.assign(v, { muted: true, loop: true, playsInline: true }), v.style.cssText = "opacity:0;transition:opacity .5s"; v.src = FILM; v.addEventListener("playing", () => { v.style.opacity = 1; }, { once: true }); film.firstChild.after(v); }
+      film.innerHTML = `<img alt="" src="${FR.media(STILL, "image/webp")}"><i></i>`;
+      if (!matchMedia("(any-pointer:coarse)").matches && !matchMedia("(prefers-reduced-motion:reduce)").matches) { const v = D.video = document.createElement("video"); Object.assign(v, { muted: true, loop: true, playsInline: true }), v.style.cssText = "opacity:0;transition:opacity .5s"; const src = FR.media(FILM, "video/mp4"); if (src === FILM) v.src = src; else fetch(src).then((r) => r.blob()).then((b) => { v.src = URL.createObjectURL(b); return v.play(); }).catch(() => {});   v.addEventListener("playing", () => { v.style.opacity = 1; }, { once: true }); film.firstChild.after(v); }
     }
     film.hidden = !on, film.classList.toggle("deep", !!deep); if (D.video) on && !deep ? D.video.play().catch(() => {}) : D.video.pause();
   };
@@ -64489,7 +64494,7 @@ class MvEars {
 (() => {
   const D = FR.door, S = FR.settings, k = (a, set) => D.kbd(a, set), PICS = JSON.parse('{"camp":"assets/8449949b2490e946.webp","river":"assets/4c950087a923867d.webp","wave":"assets/df6b48f3bb4f8eab.webp","rally":"assets/1f2d92f0f487e3ea.webp","ram":"assets/2d65a46d840468f4.webp","attack":"assets/54b1bc1379d7ebf5.webp"}' || "{}");
    
-  const pic = (n) => PICS[n] ? `<img src="${PICS[n]}" alt="" draggable="false">` : "", card = (n, title, text) => `<article>${pic(n)}<div><h3>${title}</h3>${text}</div></article>`;
+  const pic = (n) => PICS[n] ? `<img src="${FR.media(PICS[n], "image/webp")}" alt="" draggable="false">` : "", card = (n, title, text) => `<article>${pic(n)}<div><h3>${title}</h3>${text}</div></article>`;
   function help() {
     const set = D.helpSet || (S.low || FR.hands?.opt?.scheme === "direct" ? "direct" : "mouse"), low = set === "direct", K = (a) => k(a, set), chain = [["tower-control", "Tower"], ["castle", "Fort"], ["brick-wall", "Gate"], ["landmark", "Keep towers"], ["crown", "Keep"], ["swords", "Commander"]];
     const keys = [["Walk", low ? `${K("fwd")} ${K("left")} ${K("back")} ${K("right")}` : "<kbd>Right button</kbd> on the ground"], ["Attack, hold to go on", K("strike")], ...(low ? [] : [["Attack-move", `${K("strike")} and left click`], ["Attack this one", "<kbd>Right button</kbd> on an enemy"]]), ["Whom to attack", K("mode")], ["Lock on to a hero", K("foe")], ["Next hero", K("foeNext")], ["Bandage", K("bandage")], ["Abilities", `${K("ab0")} ${K("ab1")} ${K("ab2")} and ${K("ab3")}, the ultimate`], ["Dodge", K("dodge")], ...(low && FR.hands?.opt?.tap !== false ? [["Short step", "a walking key twice"]] : []), ["Rally soldiers", K("rally")], ["Goods you carry", `${K("item0")} to ${K("item5")}`], ["Shop, anywhere", K("shop")], ["War chest", K("chest")], ["Learn an ability", K("learn")], ["Ride home", K("recall")], ["Relic, watch post, cauldron", K("use")], ["Take a talent", `${K("talent0")} or ${K("talent1")}`], ["Buy what is advised", k0("quick")], ["Large map", k0("map")], ["Signal to friends, hold", K("signal")], ["Help me", K("sHelp")], ["Strike him, Ambush, Back", `${K("sFocus")} ${K("sGank")} ${K("sBack")}`], ["Point at a place", "<kbd>Alt</kbd> and click"], ["Scoreboard, hold", K("score")], ["Change the camera", K("camera")], ["Pause", `${K("pause")} <kbd>Esc</kbd>`]];
@@ -64571,7 +64576,7 @@ class MvEars {
   const POSE = { "": { tall: 2.72, up: -0.20, side: 0, yaw: 0.42, eye: -0.10 }, tariq: { yaw: 0.02, eye: 0.02 }, wynn: { yaw: 0.72, eye: 0.12 } };  
   const own = (id) => ({ ...POSE[""], ...POSE[id] }); FR.POSE = POSE;
   const mark = (id) => { const s = JSON.stringify([FR.heroes[id].look, own(id)]); let h = 5381; for (let i = 0; i < s.length; i++) h = Math.imul(h, 33) ^ s.charCodeAt(i); return (h >>> 0).toString(36); };
-  { const kept = JSON.parse('{"rashid":["nih2jh","assets/aeadc1fd99e18fbe.webp","assets/7b4d7fc9e59e3502.webp"],"zahra":["w3i0uq","assets/9ec9069d07a286cb.webp","assets/05672f659dbc3fd7.webp"],"idris":["1s2phag","assets/42693254de48e960.webp","assets/ec2a4eb35ff52b7e.webp"],"tariq":["xnekoj","assets/81d708d5db6fe4b0.webp","assets/b8ea3201d7194554.webp"],"wei":["16fy569","assets/bf21937bd42a4ac6.webp","assets/b01d0c8f006e1b3a.webp"],"liang":["9jglpk","assets/d9fcb09b7d976220.webp","assets/95d272994eb9fb98.webp"],"mei":["1te1rh","assets/e1b808c4a230bce5.webp","assets/e2b311156885b5a1.webp"],"xuan":["fv3j12","assets/da78d1bf6b8c68da.webp","assets/a82ce49a4b3c1abf.webp"],"ren":["nfdoam","assets/df53d53f3684fe4f.webp","assets/592ece8adf77e889.webp"],"ayame":["l8zir1","assets/f72698ab17b52406.webp","assets/2f0eec482cace5fa.webp"],"shizuka":["1ox5ct2","assets/b227353c83e7cd5a.webp","assets/d304d622fbeda66b.webp"],"goro":["1ncgyql","assets/01f98311a62331f1.webp","assets/0799bbd3510641f5.webp"],"amaury":["hze6tq","assets/4db7163d5e54e58c.webp","assets/6588d4795c9bf223.webp"],"jehanne":["moiljb","assets/dcdc4800a85abae8.webp","assets/b81add45825df669.webp"],"gaspard":["18iv58i","assets/3a7a89e845e845c5.webp","assets/a5059973cf8cc6a8.webp"],"isolde":["joqh93","assets/c812de15c8520406.webp","assets/940dfaec7c85a2d6.webp"],"aldric":["1upwtu9","assets/86d685e3999b53be.webp","assets/163fc74133cefa58.webp"],"wynn":["1mybtbg","assets/7029bd5dbe6d403e.webp","assets/dacc49ce25d304ea.webp"],"edda":["14ycj9b","assets/d91dd626d44b88c8.webp","assets/a5758f5680a35eab.webp"],"rowan":["wmruwq","assets/ed00f31fc7e6ee6c.webp","assets/7ca99ede8540bad3.webp"],"hroald":["8ggvgp","assets/b8c26e967491ef74.webp","assets/2237ad28057ab118.webp"],"ulfa":["1wcfwkb","assets/051aca30620af191.webp","assets/c230798d3b20f590.webp"],"brokk":["feazj9","assets/74b70a313a321fe4.webp","assets/19c63b68e7891f9e.webp"],"sigrun":["fh6gd7","assets/da9831633a94024a.webp","assets/a775649448528542.webp"],"diego":["1r087bz","assets/b581112c2e1e6821.webp","assets/5a92c4fc217545b6.webp"],"ines":["1lhmvrx","assets/99eda0bb65411a47.webp","assets/0b9cf7203d536ab6.webp"],"rodrigo":["1rqeu0o","assets/c963687950d36989.webp","assets/be8e00e8eacaa589.webp"],"tomas":["1qf0fdr","assets/464590785d5a82f5.webp","assets/9b4fb343f6b2dd02.webp"],"cassian":["1g7iwml","assets/507ef0c112a998af.webp","assets/f2780f792575bc51.webp"],"livia":["1q8b0bg","assets/2349cc6520b2c3d2.webp","assets/7a0ef741953d87c0.webp"],"drusa":["17tre","assets/cf73c2b436c17045.webp","assets/7bd288fd6a2bcedb.webp"],"valerian":["siiyjb","assets/e907bfc8943bac9f.webp","assets/9bd6d61b7a7e8225.webp"]}' || "{}"); if (!/newfaces/.test(location.hash)) for (const id in kept) if (FR.heroes[id] && kept[id][0] === mark(id)) { const big = kept[id][1]; done.set(id, { shot: null, urls: new Map(), make: () => big, face: kept[id][2] }); } }
+  { const kept = JSON.parse('{"rashid":["nih2jh","assets/aeadc1fd99e18fbe.webp","assets/7b4d7fc9e59e3502.webp"],"zahra":["w3i0uq","assets/9ec9069d07a286cb.webp","assets/05672f659dbc3fd7.webp"],"idris":["1s2phag","assets/42693254de48e960.webp","assets/ec2a4eb35ff52b7e.webp"],"tariq":["xnekoj","assets/81d708d5db6fe4b0.webp","assets/b8ea3201d7194554.webp"],"wei":["16fy569","assets/bf21937bd42a4ac6.webp","assets/b01d0c8f006e1b3a.webp"],"liang":["9jglpk","assets/d9fcb09b7d976220.webp","assets/95d272994eb9fb98.webp"],"mei":["1te1rh","assets/e1b808c4a230bce5.webp","assets/e2b311156885b5a1.webp"],"xuan":["fv3j12","assets/da78d1bf6b8c68da.webp","assets/a82ce49a4b3c1abf.webp"],"ren":["nfdoam","assets/df53d53f3684fe4f.webp","assets/592ece8adf77e889.webp"],"ayame":["l8zir1","assets/f72698ab17b52406.webp","assets/2f0eec482cace5fa.webp"],"shizuka":["1ox5ct2","assets/b227353c83e7cd5a.webp","assets/d304d622fbeda66b.webp"],"goro":["1ncgyql","assets/01f98311a62331f1.webp","assets/0799bbd3510641f5.webp"],"amaury":["hze6tq","assets/4db7163d5e54e58c.webp","assets/6588d4795c9bf223.webp"],"jehanne":["moiljb","assets/dcdc4800a85abae8.webp","assets/b81add45825df669.webp"],"gaspard":["18iv58i","assets/3a7a89e845e845c5.webp","assets/a5059973cf8cc6a8.webp"],"isolde":["joqh93","assets/c812de15c8520406.webp","assets/940dfaec7c85a2d6.webp"],"aldric":["1upwtu9","assets/86d685e3999b53be.webp","assets/163fc74133cefa58.webp"],"wynn":["1mybtbg","assets/7029bd5dbe6d403e.webp","assets/dacc49ce25d304ea.webp"],"edda":["14ycj9b","assets/d91dd626d44b88c8.webp","assets/a5758f5680a35eab.webp"],"rowan":["wmruwq","assets/ed00f31fc7e6ee6c.webp","assets/7ca99ede8540bad3.webp"],"hroald":["8ggvgp","assets/b8c26e967491ef74.webp","assets/2237ad28057ab118.webp"],"ulfa":["1wcfwkb","assets/051aca30620af191.webp","assets/c230798d3b20f590.webp"],"brokk":["feazj9","assets/74b70a313a321fe4.webp","assets/19c63b68e7891f9e.webp"],"sigrun":["fh6gd7","assets/da9831633a94024a.webp","assets/a775649448528542.webp"],"diego":["1r087bz","assets/b581112c2e1e6821.webp","assets/5a92c4fc217545b6.webp"],"ines":["1lhmvrx","assets/99eda0bb65411a47.webp","assets/0b9cf7203d536ab6.webp"],"rodrigo":["1rqeu0o","assets/c963687950d36989.webp","assets/be8e00e8eacaa589.webp"],"tomas":["1qf0fdr","assets/464590785d5a82f5.webp","assets/9b4fb343f6b2dd02.webp"],"cassian":["1g7iwml","assets/507ef0c112a998af.webp","assets/f2780f792575bc51.webp"],"livia":["1q8b0bg","assets/2349cc6520b2c3d2.webp","assets/7a0ef741953d87c0.webp"],"drusa":["17tre","assets/cf73c2b436c17045.webp","assets/7bd288fd6a2bcedb.webp"],"valerian":["siiyjb","assets/e907bfc8943bac9f.webp","assets/9bd6d61b7a7e8225.webp"]}' || "{}"), web = (s) => FR.media(s, "image/webp"); if (!/newfaces/.test(location.hash)) for (const id in kept) if (FR.heroes[id] && kept[id][0] === mark(id)) { const big = web(kept[id][1]); done.set(id, { shot: null, urls: new Map(), make: () => big, face: web(kept[id][2]) }); } }
 
   function rig() {
     if (R) return R; const scene = new Po(), camera = new bs(16, 1, 0.1, 30), sky = new da(0xa9bccd, 0x57483a, 1.35), key = new Ks(0xffe0b0, 4.4), rim = new Ks(0xb4d6f6, 6.2), warm = new Ks(0xffc48c, 1.15);
@@ -64646,7 +64651,7 @@ class MvEars {
   let last = 0, probe = null, run = 0;
 
    
-  let pauseDirty = false;
+  let pauseDirty = false, due = 0;
   app.invalidatePause = () => { pauseDirty = true; };
   addEventListener("resize", () => { pauseDirty = true; });
   function loop(t) {
@@ -64654,9 +64659,10 @@ class MvEars {
     requestAnimationFrame(loop);
     FR.mobile?.refresh?.();
     if (document.hidden) { last = 0; return; }
-    // Keep the last battlefield behind pause dialogs. Redraw after resize/settings.
+     
     if (app.state === "match" && app.match?.paused && !pauseDirty) { last = 0; return; }
-    const interval = FR.mobile?.battery ? 1000 / 30 : 1000 / 60; if (last && t - last < interval - 1) return;
+     
+    const interval = !FR.mobile?.paced ? 0 : FR.mobile.battery ? 1000 / 30 : 1000 / 60; if (interval) { if (last && t < due - 1) return; due = last ? Math.max(due + interval, t) : t + interval; }  
     pauseDirty = false;
     const dt = last ? Math.min(0.1, (t - last) / 1000) : 0, raw = t - last; last = t; if (FR.canvas.trouble) return;
     try {
@@ -64774,8 +64780,9 @@ class MvEars {
   function judge(raw, dt) {
     if (!S.auto) return void (probe = null); if (app.match.paused || document.hidden || probe.busy) return; if ((probe.wait -= dt) > 0) return; probe.list.push(raw), probe.sum = (probe.sum || 0) + raw; const n = probe.list.length; if (n < 260 && !(n > 24 && probe.sum > 4000)) return; probe.sum = 0;
     const l = probe.list.sort((a, b) => a - b), mid = l[n >> 1], late = l[Math.floor(n * 0.9)], cpu = middle(app.cpu.slice(-200).map((q) => q[0] + q[1])), gpu = middle(card), q = S.quality, now = app.match.w.time; app.stats.pace = [mid, late, cpu, gpu], probe.list = [];
-    // A healthy 30 fps interval is 33.3 ms, not a missed 60 fps deadline.
-    const budget = FR.mobile?.battery ? 2 : 1;
+     
+     
+    const budget = !FR.mobile?.paced ? 1 : FR.mobile.battery ? 2 : 1.3;
     if ((mid > 19.5 * budget || late > 34 * budget) && q > 0) { if (!(now - probe.fell < 40)) probe.often = (probe.often || 0) + 1; probe.fell = now, probe.top = q - 1, probe.until = now + 60 * probe.often; change(q - 1); }
     else if (q < 2 && mid < 17.5 * budget && late < 20 * budget && cpu < 6.5 && gpu < (q ? 4 : 5) && (probe.top === undefined || q < probe.top || now > probe.until) && quiet()) change(q + 1);
   }
@@ -64879,17 +64886,21 @@ class MvEars {
   requestAnimationFrame(loop);
 })();
 
-
+ 
 (() => {
  const on = matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 1;
  let saved; try { saved = localStorage.getItem('three-roads-battery'); } catch {}
- const mobile = FR.mobile = { on, battery: saved === null || saved === undefined ? on : saved === 'true' };
+ const mobile = FR.mobile = { on, battery: false, paced: false, finger: false };
+  
+ const main = on && (matchMedia('(pointer:coarse)').matches || !matchMedia('(any-pointer:fine)').matches), kept = saved === 'true' || saved === 'false';
+ mobile.battery = on && (kept ? saved === 'true' : main), mobile.paced = main || on && kept, mobile.finger = main;
  if (!on) return;
+ addEventListener('pointerdown', (e) => { mobile.finger = e.pointerType === 'touch'; }, true);
  const tools = document.createElement('div'); tools.id = 'tabletTools';
  tools.innerHTML = '<button data-tool="cancel">Cancel aim</button><button data-tool="pause">Pause</button><button data-tool="battery"></button>';
  const battery = tools.querySelector('[data-tool="battery"]');
  const label = () => { battery.textContent = mobile.battery ? 'Battery · 30 fps' : 'Smooth · 60 fps'; battery.setAttribute('aria-pressed', mobile.battery); }; label();
- tools.addEventListener('click', e => { const a = e.target.dataset.tool; if (a === 'battery') { mobile.battery = !mobile.battery; label(); try { localStorage.setItem('three-roads-battery', mobile.battery); } catch {} } else if (a === 'cancel') FR.hands?.cancel?.(true); else if (a === 'pause') FR.app?.pause(true); });
+ tools.addEventListener('click', e => { const a = e.target.dataset.tool; if (a === 'battery') { mobile.battery = !mobile.battery, mobile.paced = true; label(); FR.app?.measure?.(); try { localStorage.setItem('three-roads-battery', mobile.battery); } catch {} } else if (a === 'cancel') FR.hands?.cancel?.(true); else if (a === 'pause') FR.app?.pause(true); });
  document.body.append(tools);
  const hint = document.createElement('div'); hint.id = 'tabletHint'; hint.textContent = 'Tap ground to walk or an enemy to attack. Tap an ability, then its target.'; document.body.append(hint);
  mobile.refresh = () => {
@@ -64900,6 +64911,7 @@ class MvEars {
  };
  mobile.refresh();
 })();
+
 
 })();
 </script>
@@ -65240,7 +65252,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 </template>
-
 <style>
 #tabletTools { position:fixed; top:max(8px,env(safe-area-inset-top)); right:max(8px,env(safe-area-inset-right)); z-index:100; display:flex; gap:6px; }
 #tabletTools button { min-height:44px; padding:8px 12px; background:#15262eef; color:#ffe2ac; border:1px solid #b89b64; border-radius:8px; font:600 13px Arial; touch-action:manipulation; }
@@ -65259,5 +65270,4 @@ SOFTWARE.
   #fr #fMe { bottom:max(10px,env(safe-area-inset-bottom)); }
 }
 </style>
-
 </body></html>

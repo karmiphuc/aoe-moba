@@ -16,8 +16,8 @@ def add(path, role, terms, evidence, action):
     entries[path] = [role, terms, evidence, action]
 
 for role, path in re.findall(r'(\w+): "(assets/\w+.ogg)"', page):
-    add(path, role, "Mixed source list, unmapped", "CREDITS.txt lines 263-294",
-        "Recover edit/source mapping or replace if unverified")
+    add(path, role, "Crownvale II, group credits", "open-aoe c78f714, CREDITS.txt lines 263-294",
+        "Keep source records for group mixes")
 bank = json.loads(re.search(r'const cvFreesoundBank = (.*);', page)[1])
 for key, formats in bank.items():
     line = next(line for line in credits.splitlines() if line.startswith(key + ' — '))
@@ -36,7 +36,10 @@ for group in ('PICS','kept'):
     data = json.loads(re.search(group+r" = JSON\.parse\('([^']+)'", page)[1])
     for name, value in data.items():
         for kind, path in ([("Help",value)] if group=="PICS" else zip(("Portrait","Face"),value[1:])):
-            add(path, kind+" "+name, "In-game art, unverified",group,"Verify original art rights")
+            if group == "kept":
+                add(path, kind+" "+name, "Game render, MIT kit", "FR.dress + paint + kept", "Keep kit notices")
+            else:
+                add(path, kind+" "+name, "Game help capture", group, "Retain source captures")
 files = {str(p) for p in Path('assets').iterdir()} | {'preview.jpg'}
 assert files == set(entries), files ^ set(entries)
 with Path('docs/asset-inventory.csv').open('w',newline='') as output:

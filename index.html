@@ -52001,10 +52001,10 @@ ${ydLight()}
     return e;
   }
   var R0 = (i) => i === "alarm" ? 3 : ["damage", "collapse", "ram"].includes(i) ? 2 : ["block", "crash", "brace", "collapse", "siege"].includes(i) ? 1 : 0, z6 = { plate: "hit", mail: "hit", wallHit: "crash", beamHit: "crash", wallBlast: "crash", beamBlast: "crash", boltHit: "hit", boltWood: "hit", boltStone: "hit", powder: "crash", rubble: "collapse", ram: "melee", ramStone: "melee", stoneHit: "hit", stoneCrack: "wreck", woodCrack: "wreck", kindle: "collapse", sling: "siege", salvo: "siege", heavy: "melee", pierce: "melee", structure: "hit", cannon: "siege", bolt: "siege", crossbow: "bow" }, wf = class {
-    constructor(e, { ambientBattle = true } = {}) {
-      cvFreesoundLoad(this,e);
+    constructor(e, { legacyLayers = true } = {}) {
+      cvFreesoundLoad(this,e,legacyLayers);
       this.bank = U6(e), this.decoded =   new Set(), this.ready = e.decodeAudioData ? Promise.all(Object.entries(db).map(async ([t, n]) => {
-        if (!ambientBattle && t === "battle") return;
+        if (!legacyLayers && t === "battle") return;
         try {
           let s = new Uint8Array(await (await fetch(n)).arrayBuffer()), r = await e.decodeAudioData(s.buffer);
           if (!r.length || r.numberOfChannels !== 1) return;
@@ -52215,13 +52215,14 @@ ${ydLight()}
   }
    
   const cvPrivateVariantBuild = false;
-  const cvFreesoundBank = {"arrow-air":["assets/4361809794167823.ogg","assets/5e298fd22de25d73.mp3"],"bowstring":["assets/57b3bd9d3f2b31b1.ogg","assets/41a32497ff7281a4.mp3"],"crossbow-latch":["assets/60374e13d3eba1ab.ogg","assets/bf98319e9c77cf4e.mp3"],"crossbow-snap":["assets/f6a6d2ffab53b858.ogg","assets/5e13089246556b4a.mp3"],"crossbow-wood":["assets/c5d82540566cd0f9.ogg","assets/9b2af40104eb44f1.mp3"],"stab-low":["assets/b46e807057bd7297.ogg","assets/8db26987dc49a0dd.mp3"],"stab-fibres":["assets/3d05c76931428045.ogg","assets/deeabb84a32d7ffc.mp3"],"stab-deep":["assets/de17335d44614a55.ogg","assets/d8158971868ccaa1.mp3"],"slash-air":["assets/945a3e5da5848e2c.ogg","assets/a1b0bf20b5f1b6a8.mp3"],"slash-2":["assets/751a1a1651dcc123.ogg","assets/04efdc6a2e957fc5.mp3"],"slash-1":["assets/f78fadee4b232702.ogg","assets/935457e673c1f93f.mp3"],"slash-3":["assets/f63d00a1ba31a3f0.ogg","assets/e5e288706fdc37b1.mp3"],"axe-body":["assets/56975970910f5f41.ogg","assets/48171087df417250.mp3"]};
+  const cvFreesoundBank = {"arrow-air":["assets/4361809794167823.ogg","assets/5e298fd22de25d73.mp3"],"bowstring":["assets/57b3bd9d3f2b31b1.ogg","assets/41a32497ff7281a4.mp3"],"crossbow-latch":["assets/60374e13d3eba1ab.ogg","assets/bf98319e9c77cf4e.mp3"],"crossbow-snap":["assets/f6a6d2ffab53b858.ogg","assets/5e13089246556b4a.mp3"],"crossbow-wood":["assets/c5d82540566cd0f9.ogg","assets/9b2af40104eb44f1.mp3"],"stab-low":["assets/b46e807057bd7297.ogg","assets/8db26987dc49a0dd.mp3"],"stab-fibres":["assets/3d05c76931428045.ogg","assets/deeabb84a32d7ffc.mp3"],"stab-deep":["assets/de17335d44614a55.ogg","assets/d8158971868ccaa1.mp3"],"slash-air":["assets/945a3e5da5848e2c.ogg","assets/a1b0bf20b5f1b6a8.mp3"],"slash-2":["assets/751a1a1651dcc123.ogg","assets/04efdc6a2e957fc5.mp3"],"slash-1":["assets/f78fadee4b232702.ogg","assets/935457e673c1f93f.mp3"],"slash-3":["assets/f63d00a1ba31a3f0.ogg","assets/e5e288706fdc37b1.mp3"],"axe-body":["assets/56975970910f5f41.ogg","assets/48171087df417250.mp3"],"axe-air":["assets/afabf437703c0377.ogg","assets/3351429d6202d19e.mp3"]};
   const cvFreesoundOn = cvSfxNew && new URLSearchParams(location.search).get("combatAudio") !== "synth";
-  function cvFreesoundLoad(field,ctx) {
+  function cvFreesoundLoad(field,ctx,legacyLayers) {
     field.fsClips = new Map();
     field.fsMix = new Map();
     if (!cvFreesoundOn) return;
     field.fsReady = Promise.all(Object.entries(cvFreesoundBank).map(async ([name, formats]) => {
+      if (!legacyLayers && name === "axe-air") return;
       for (const b64 of formats) try {
         const b=await ctx.decodeAudioData(await (await fetch(b64)).arrayBuffer());
         if (b.numberOfChannels===1 && b.duration<.31) { field.fsClips.set(name,b); return; }
@@ -52246,7 +52247,7 @@ ${ydLight()}
     ],
     axe:[
       [.83,[["axe-body",.24,.004]]],
-      [.82,[["axe-body",.22,.005]]],
+      [.82,[["axe-body",.22,.005],["axe-air",.105,.022]]],
       [.81,[["axe-body",.25,.011]]]
     ],
     thrust:[
@@ -61623,7 +61624,7 @@ class MvEars {
   const desk = new Desk(); let loading = null, view = null;
    
   const prepare = () => loading ||= (async () => {
-    const t = performance.now(), field = new wf(new OfflineAudioContext(1, 64, 32000), { ambientBattle: false }); await field.ready, await field.fsReady; for (const [n, b] of field.fsClips) field.bank.set("fs-" + n, b); const all = desk.takes = new Map(); desk.ready().then(() => FR.settings && FR.sound.set(FR.settings)), desk.stringUp(desk.realm).then(() => desk.strung = true);
+    const t = performance.now(), field = new wf(new OfflineAudioContext(1, 64, 32000), { legacyLayers: false }); await field.ready, await field.fsReady; for (const [n, b] of field.fsClips) field.bank.set("fs-" + n, b); const all = desk.takes = new Map(); desk.ready().then(() => FR.settings && FR.sound.set(FR.settings)), desk.stringUp(desk.realm).then(() => desk.strung = true);
     const lend = () => { for (const n of field.bank.keys()) { const base = n.replace(/(?<=[a-zA-Z])\d$/, ""); if (n.startsWith("fs-") || all.has(n)) continue; if (base !== n && field.bank.has(base)) { if (!all.has(base)) all.set(base, [field.bank.get(base)]); const b = field.bank.get(n), l = all.get(base); if (!FR.takes[base] && !l.includes(b)) l.push(b); } else if (!all.has(n)) all.set(n, [field.bank.get(n)]); } };
     for (const n of Object.keys(FR.takes)) all.set(n, []); lend(); await FR.bakeTakes(field.bank, all); lend(); desk.took = Math.round(performance.now() - t); return all;
   })().catch((e) => { console.error("sound: " + (e.stack || e)), desk.takes = new Map(); });
@@ -65211,6 +65212,31 @@ slash-2 — beerbelly38, knife_slash_2 — https://freesound.org/people/beerbell
 slash-1 — beerbelly38, knife_slash_1 — https://freesound.org/people/beerbelly38/sounds/362350/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 slash-3 — beerbelly38, knife_slash_3 — https://freesound.org/people/beerbelly38/sounds/362348/ — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 axe-body — smokebomb99, axe_slash — https://freesound.org/people/smokebomb99/sounds/147290/ — CC0 — https://creativecommons.org/publicdomain/zero/1.0/
+axe-air — greyfeather, sword slash energy wave — https://freesound.org/people/greyfeather/sounds/724716/ — CC0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Code-sculpted armies (Crownvale modeling kit)
+https://github.com/karmiphuc/code-sculpted-armies
+MIT License
+
+Copyright (c) 2026 karmiphuc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 </template>
 
 <style>

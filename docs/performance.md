@@ -1,6 +1,6 @@
 # Lossless performance measurements
 
-Compared with d0aac18. No image, video, font or sound was re-encoded. No render resolution, geometry detail, frame cap or simulation tick rate was lowered. Two undocumented effects in obsolete recipes were excluded as described in the [rights review](app-store-review.md). The mobile auto-quality controller now allows for the intentional 30 fps interval before deciding the device is struggling.
+Compared with d0aac18. No image, video, font or sound was re-encoded. No render resolution, geometry detail, frame cap or simulation tick rate was lowered. One undocumented effect in an obsolete recipe was excluded as described in the [rights review](app-store-review.md). The mobile auto-quality controller now allows for the intentional 30 fps interval before deciding the device is struggling.
 
 | Measurement | Before | Candidate |
 |---|---:|---:|
@@ -8,7 +8,7 @@ Compared with d0aac18. No image, video, font or sound was re-encoded. No render 
 | HTML at gzip level 6, MB | 2.61 | 1.84 |
 | Tablet load through audio preparation, estimated MB | 3.31 | 2.47 |
 | Requests through that point | 111 | 108 |
-| Raw HTML and all game media, MB | 9.86 | 9.59 |
+| Raw HTML and all game media, MB | 9.86 | 9.60 |
 | Visibility microbenchmark, median ms | 220.3 | 67.0 |
 | Road traversal microbenchmark, median ms | 85.8 | 27.4 |
 
